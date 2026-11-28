@@ -27,7 +27,7 @@ permissions:
   pull-requests: write
 
 env:
-  FLUX_LOCAL_VERSION: "8.2.0"
+  FLUX_LOCAL_VERSION: "8.3.0"
   KUSTOMIZE_VERSION: "v5.7.1"
   FLUX_VERSION: "2.8.7"
   YAMLLINT_VERSION: "1.38.0"
@@ -95,8 +95,12 @@ jobs:
 
       - name: flux-local test
         id: flux_test
+        # --enable-helm runs `helm template` for every HelmRelease with its
+        # values, so a chart that rejects them fails here instead of in the
+        # cluster. postRenderers are not applied. Needs flux-local >= 8.3.0
+        # to render digest-pinned OCI charts (flux2).
         run: |
-          flux-local test --path k3s/clusters/homelab --skip-invalid-kustomization-paths 2>&1 | tee /tmp/flux-test-output.txt
+          flux-local test --path k3s/clusters/homelab --skip-invalid-kustomization-paths --enable-helm 2>&1 | tee /tmp/flux-test-output.txt
           exit_code=${PIPESTATUS[0]}
           # Exit 4 = no tests collected (acceptable; no pytest fixtures in cluster dir)
           if [ "$exit_code" -ne 0 ] && [ "$exit_code" -ne 4 ]; then exit "$exit_code"; fi

@@ -49,7 +49,7 @@ Subdirectory deep-dives: `docker/AGENTS.md`, `docker/media/AGENTS.md`, `docker/p
 `flux-validate.yaml` runs on every PR touching `k3s/**`, `applications/cdk8s/**`, or workflow files. Pipeline:
 
 1. `yamllint -c .yamllint.yaml` on `k3s/applications/`, `k3s/infrastructure/`, `k3s/platform/`, `k3s/clusters/homelab/`, `.github/workflows/` (NOT on `docker/**` — pre-existing trailing-space issues are tracked separately)
-2. `flux-local test --path k3s/clusters/homelab` (pytest fixtures; expected no-op today)
+2. `flux-local test --path k3s/clusters/homelab --enable-helm` (builds every Kustomization and renders every HelmRelease with its values; `postRenderers` are not applied)
 3. `flux-local diff ks --path k3s/clusters/homelab --branch-orig origin/master` (post-comments on PR)
 4. `kubeconformist` and `cdk8s synth` steps are present but disabled (`if: false` placeholders)
 
@@ -112,7 +112,7 @@ yarn nx run cdk8s:synth
 
 # Lint + validate (matches CI)
 yamllint -c .yamllint.yaml k3s/applications k3s/infrastructure k3s/platform k3s/clusters/homelab .github/workflows
-flux-local test --path k3s/clusters/homelab --skip-invalid-kustomization-paths
+flux-local test --path k3s/clusters/homelab --skip-invalid-kustomization-paths --enable-helm
 flux-local diff ks --path k3s/clusters/homelab --skip-invalid-kustomization-paths --branch-orig origin/master
 
 # SOPS
