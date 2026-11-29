@@ -51,6 +51,19 @@ spec:
         - name: gluetun-config
           persistentVolumeClaim:
             claimName: gluetun-config
+        # Static ffprobe for the post-processing check; the sabnzbd image
+        # ships none.
+        - name: ffmpeg-image
+          image:
+            # renovate: datasource=docker depName=mwader/static-ffmpeg versioning=loose
+            reference: docker.io/mwader/static-ffmpeg:9.1
+            pullPolicy: IfNotPresent
+        - name: ffmpeg-bin
+          emptyDir: {}
+        - name: sabnzbd-scripts
+          configMap:
+            name: sabnzbd-scripts
+            defaultMode: 0555
         - name: tun-device
           hostPath:
             path: /dev/net/tun
@@ -79,6 +92,16 @@ spec:
           volumeMounts:
             - name: sabnzbd-config
               mountPath: /config
+        # Image volumes are mounted noexec, so copy the binary out.
+        - name: install-ffprobe
+          image: busybox:1.38
+          command: ["sh", "-c", "cp /image/ffprobe /bin-out/ffprobe && chmod 0555 /bin-out/ffprobe"]
+          volumeMounts:
+            - name: ffmpeg-image
+              mountPath: /image
+              readOnly: true
+            - name: ffmpeg-bin
+              mountPath: /bin-out
       containers:
         - name: gluetun
           image: qmcgaw/gluetun:v3.41.3
@@ -175,6 +198,12 @@ spec:
               mountPath: /downloads
             - name: sabnzbd-media
               mountPath: /data
+            - name: ffmpeg-bin
+              mountPath: /opt/ffmpeg
+              readOnly: true
+            - name: sabnzbd-scripts
+              mountPath: /scripts
+              readOnly: true
           livenessProbe:
             tcpSocket:
               port: 8080

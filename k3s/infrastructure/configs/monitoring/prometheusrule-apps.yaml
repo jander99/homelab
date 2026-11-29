@@ -37,6 +37,17 @@ spec:
             summary: "HTTP probe failed for {{ $labels.instance }}"
             description: "The blackbox probe for {{ $labels.instance }} has been failing for 5 minutes."
 
+    - name: media.integrity.rules
+      rules:
+        - alert: TdarrHealthCheckFailed
+          expr: sum by (library_id) (tdarr_library_health_checks{status="error"}) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Tdarr has files failing health checks"
+            description: "{{ $value }} file(s) in Tdarr library {{ $labels.library_id }} fail health checks. See the Health Check error table in Tdarr."
+
     - name: vpn.rules
       rules:
         - alert: GluetunVPNDisconnected
