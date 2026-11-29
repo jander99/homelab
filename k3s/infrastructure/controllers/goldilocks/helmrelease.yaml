@@ -54,6 +54,17 @@ spec:
           limits:
             memory: 500Mi
     controller:
+      rbac:
+        # Goldilocks walks each pod's owner chain to find its top controller.
+        # Kopiur mover pods and the Prometheus/Alertmanager StatefulSets end
+        # in custom resources the chart's ClusterRole cannot read.
+        extraRules:
+          - apiGroups: ["kopiur.home-operations.com"]
+            resources: ["*"]
+            verbs: ["get", "list", "watch"]
+          - apiGroups: ["monitoring.coreos.com"]
+            resources: ["alertmanagers", "prometheuses"]
+            verbs: ["get", "list", "watch"]
       # Chart default is `resources.limits: {}` (unbounded). Pinned to the
       # chart's own request floor (25m/256Mi, verified via `helm show values
       # fairwinds-stable/goldilocks --version 11.0.0`) with a memory limit
