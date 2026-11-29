@@ -25,9 +25,6 @@ spec:
     - name: nvidia-device-plugin
   values:
     runtimeClassName: nvidia
-    extraEnv:
-      - name: DCGM_EXPORTER_COLLECTORS
-        value: /etc/dcgm-exporter/default-counters.csv
     # Chart default (100m/128Mi request, 200m/512Mi limit) predates the
     # krr sweeps in #150/#170. Fresh krr (2026-08-13, post-#284) shows real
     # P95 memory usage at ~539Mi — above the chart's default 128Mi request,
@@ -42,9 +39,8 @@ spec:
       limits:
         memory: 540Mi
 
-  # Add a startupProbe and drop the chart's defensive 45s initialDelaySeconds
-  # via Kustomize post-render. The dcgm-exporter chart doesn't expose
-  # startupProbe as a value. Real startup is ~1s; the chart's 45s buffer made
+  # Tune the startupProbe and set initialDelaySeconds to 0 via Kustomize
+  # post-render. Real startup is ~1s; the chart's 45s buffer made
   # pods appear NotReady for 45+ seconds even though `/health` answered
   # immediately.
   #
