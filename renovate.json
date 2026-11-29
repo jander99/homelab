@@ -25,6 +25,14 @@
   },
   "customManagers": [
     {
+      "description": "Image volume references, which the kubernetes manager does not detect",
+      "customType": "regex",
+      "managerFilePatterns": ["/^k3s/.+\\.yaml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>docker) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\\n\\s*reference: \\S+:(?<currentValue>[^\\s@]+)"
+      ]
+    },
+    {
       "description": "Python tool pins annotated with '# renovate:' in the ansible-lint workflow",
       "customType": "regex",
       "managerFilePatterns": ["/^\\.github/workflows/ansible-lint\\.yaml$/"],
