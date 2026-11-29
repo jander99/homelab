@@ -65,23 +65,19 @@ data:
           follow-redirects: false
           timeout: 10s
         conditions:
+          - "[CONNECTED] == true"
           - "[STATUS] < 400"
 
       # media group
       - name: tdarr
         group: media
-        # The actual API server is on port 8266 — port 8265 is the webui
-        # and doesn't expose /api/v1/health (returns 404). The existing
-        # blackbox probe uses 8266 too. Tdarr redirects unauthenticated
-        # requests to login, so accepting sub-400 status codes is the
-        # right check (matches the blackbox probe's http_2xx module).
-        url: http://tdarr.homelab.properties:8266/api/v1/health
+        # Traefik only serves 80/443, so probe the in-cluster Service. 8265
+        # is the webui, 8266 the server port; /api/v2/status needs no auth.
+        url: http://tdarr.tdarr.svc.cluster.local:8266/api/v2/status
         interval: 60s
-        client:
-          follow-redirects: false
-          timeout: 10s
         conditions:
-          - "[STATUS] < 400"
+          - "[STATUS] == 200"
+          - "[BODY].status == good"
 
       - name: prowlarr
         group: media
@@ -122,6 +118,7 @@ data:
         url: https://qbittorrent.homelab.properties/
         interval: 60s
         conditions:
+          - "[CONNECTED] == true"
           - "[STATUS] < 400"
 
       # monitoring group
