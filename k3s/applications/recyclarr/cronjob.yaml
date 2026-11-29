@@ -24,14 +24,15 @@ spec:
             - name: recyclarr
               image: ghcr.io/recyclarr/recyclarr:9.0.0
               # recyclarr exits 0 even when a profile fails validation; fail the
-              # Job on any [ERR] line so KubeJobFailed fires instead of silence.
+              # Job on any ERR line ("[<date> <time> ERR]") so KubeJobFailed
+              # fires instead of silence.
               command:
                 - sh
                 - -c
                 - |
                   set -o pipefail
                   recyclarr sync 2>&1 | tee /tmp/sync.log || exit $?
-                  if grep -q '^\[ERR\]' /tmp/sync.log; then
+                  if grep -qE '^\[[^]]* ERR\]' /tmp/sync.log; then
                     echo "recyclarr reported errors; failing job" >&2
                     exit 1
                   fi
@@ -40,6 +41,10 @@ spec:
                   value: America/New_York
                 - name: RECYCLARR_CONFIG_DIR
                   value: /config
+                # The image points the CLI at a long-running server on
+                # 127.0.0.1:7982. Empty makes `sync` start a temporary one.
+                - name: RECYCLARR_SERVER_URL
+                  value: ""
               envFrom:
                 - secretRef:
                     name: recyclarr-secrets
