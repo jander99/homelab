@@ -101,9 +101,9 @@ spec:
         resources:
           requests:
             cpu: 100m
-            memory: 1250Mi
+            memory: 1536Mi
           limits:
-            memory: 2Gi
+            memory: 3Gi
         storageSpec:
           volumeClaimTemplate:
             spec:
@@ -169,9 +169,9 @@ spec:
       resources:
         requests:
           cpu: 20m
-          memory: 900Mi
+          memory: 400Mi
         limits:
-          memory: 1Gi
+          memory: 768Mi
       initChownData:
         enabled: false
       sidecar:

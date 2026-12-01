@@ -135,10 +135,10 @@ spec:
       # volume.
       resources:
         requests:
-          cpu: 600m
-          memory: 1Gi
+          cpu: 100m
+          memory: 700Mi
         limits:
-          memory: 1500Mi
+          memory: 1Gi
       ingress:
         enabled: true
         ingressClassName: traefik
@@ -184,9 +184,9 @@ spec:
       resources:
         requests:
           cpu: 100m
-          memory: 800Mi
+          memory: 420Mi
         limits:
-          memory: 1Gi
+          memory: 640Mi
       volumes:
         - name: custom-blueprints
           configMap:

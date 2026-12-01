@@ -54,9 +54,9 @@ spec:
           resources:
             requests:
               cpu: 250m
-              memory: 1Gi
+              memory: 600Mi
             limits:
-              cpu: 1000m
+              cpu: 2000m
               memory: 2Gi
           livenessProbe:
             httpGet:
