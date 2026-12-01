@@ -102,13 +102,15 @@ spec:
     # reconciliation latency more than it would help. The chart's default
     # `resources.limits: {}` means omitting cpu here leaves it unset, so
     # no JSON 6902 `op: remove` equivalent is needed.
+    # 2026-11-30: helm/source limits raised to 256Mi after their 30d peaks
+    # (162Mi, 194Mi) reached the old limits.
     helmController:
       resources:
         requests:
           cpu: 15m
           memory: 162Mi
         limits:
-          memory: 162Mi
+          memory: 256Mi
     # Image automation is unused (no ImageRepository/ImagePolicy resources;
     # Renovate handles image updates). image-reflector-controller also spun
     # at ~1 core with nothing to reconcile.
@@ -136,7 +138,7 @@ spec:
           cpu: 44m
           memory: 195Mi
         limits:
-          memory: 195Mi
+          memory: 256Mi
     # source-watcher was removed from upstream Flux v2.6 but the chart
     # still ships it for backward compatibility. Keep it disabled (already
     # the chart default). This suppresses the Deployment, ServiceAccount
