@@ -35,8 +35,6 @@ spec:
               value: "100"
             - name: inContainer
               value: "true"
-            - name: ffmpegVersion
-              value: "7"
             - name: serverURL
               value: "http://tdarr:8266"
             - name: nodeName
