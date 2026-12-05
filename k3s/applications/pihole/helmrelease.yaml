@@ -149,7 +149,7 @@ spec:
     # -- Resource requests/limits for the Pi-hole container
     resources:
       requests:
-        cpu: 25m
+        cpu: 250m
         memory: 256Mi
       limits:
         memory: 512Mi
