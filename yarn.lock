@@ -714,20 +714,20 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cdk8s-cli@npm:2.207.89":
-  version: 2.207.89
-  resolution: "cdk8s-cli@npm:2.207.89"
+"cdk8s-cli@npm:2.207.91":
+  version: 2.207.91
+  resolution: "cdk8s-cli@npm:2.207.91"
   dependencies:
     "@types/node": "npm:^16"
     ajv: "npm:^8.20.0"
-    cdk8s: "npm:^2.70.129"
+    cdk8s: "npm:^2.70.130"
     cdk8s-plus-33: "npm:^2.5.63"
     codemaker: "npm:^1.143.0"
     colors: "npm:1.4.0"
     constructs: "npm:^10.8.1"
     fs-extra: "npm:^8"
     jsii-pacmak: "npm:^1.143.0"
-    jsii-rosetta: "npm:^5.9.77"
+    jsii-rosetta: "npm:^5.9.78"
     jsii-srcmak: "npm:0.1.1319"
     json2jsii: "npm:0.5.19"
     semver: "npm:^7.8.6"
@@ -737,7 +737,7 @@ __metadata:
     yargs: "npm:^15"
   bin:
     cdk8s: bin/cdk8s
-  checksum: 10c0/366a3667270a882c0b99ebc9eb5e6819a41032eb960a638c9f52f3eeb2f0b9013cc46b61dcc0f68e08d81d886a711dd543a40f26921ceb0c4fc4b58be6d3298b
+  checksum: 10c0/070e8e06604f1fad6fa109cf3fd7153c9a9681f4bd9836d56d7d78ae353ebe73cfbd92b49b587a6c5cf1e87babf3d121d73f625011262864484f55e1659f2f67
   languageName: node
   linkType: hard
 
@@ -766,7 +766,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cdk8s@npm:^2.70.129":
+"cdk8s@npm:^2.70.130":
   version: 2.70.130
   resolution: "cdk8s@npm:2.70.130"
   dependencies:
@@ -785,7 +785,7 @@ __metadata:
   dependencies:
     "@types/node": "npm:26.6.11"
     cdk8s: "npm:2.70.59"
-    cdk8s-cli: "npm:2.207.89"
+    cdk8s-cli: "npm:2.207.91"
     constructs: "npm:10.8.1"
     ts-node: "npm:10.9.2"
     typescript: "npm:7.0.2"
@@ -1668,7 +1668,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jsii-rosetta@npm:^5.9.77":
+"jsii-rosetta@npm:^5.9.78":
   version: 5.9.78
   resolution: "jsii-rosetta@npm:5.9.78"
   dependencies:
