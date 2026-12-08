@@ -714,20 +714,20 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cdk8s-cli@npm:2.207.89":
-  version: 2.207.89
-  resolution: "cdk8s-cli@npm:2.207.89"
+"cdk8s-cli@npm:2.207.90":
+  version: 2.207.90
+  resolution: "cdk8s-cli@npm:2.207.90"
   dependencies:
     "@types/node": "npm:^16"
     ajv: "npm:^8.20.0"
-    cdk8s: "npm:^2.70.129"
+    cdk8s: "npm:^2.70.130"
     cdk8s-plus-33: "npm:^2.5.63"
     codemaker: "npm:^1.143.0"
     colors: "npm:1.4.0"
     constructs: "npm:^10.8.1"
     fs-extra: "npm:^8"
     jsii-pacmak: "npm:^1.143.0"
-    jsii-rosetta: "npm:^5.9.77"
+    jsii-rosetta: "npm:^5.9.78"
     jsii-srcmak: "npm:0.1.1319"
     json2jsii: "npm:0.5.19"
     semver: "npm:^7.8.6"
@@ -737,7 +737,7 @@ __metadata:
     yargs: "npm:^15"
   bin:
     cdk8s: bin/cdk8s
-  checksum: 10c0/366a3667270a882c0b99ebc9eb5e6819a41032eb960a638c9f52f3eeb2f0b9013cc46b61dcc0f68e08d81d886a711dd543a40f26921ceb0c4fc4b58be6d3298b
+  checksum: 10c0/853a661576efedefd59134e5f936920eb2c48e33a3553b7d3be176ec51bb4a05f397eb8ee6b92b688e3353cd9b97a407353b6b71a883f5e6f3b16886fcf5a040
   languageName: node
   linkType: hard
 
@@ -766,7 +766,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cdk8s@npm:^2.70.129":
+"cdk8s@npm:^2.70.130":
   version: 2.70.130
   resolution: "cdk8s@npm:2.70.130"
   dependencies:
@@ -785,7 +785,7 @@ __metadata:
   dependencies:
     "@types/node": "npm:26.6.11"
     cdk8s: "npm:2.70.59"
-    cdk8s-cli: "npm:2.207.89"
+    cdk8s-cli: "npm:2.207.90"
     constructs: "npm:10.8.1"
     ts-node: "npm:10.9.2"
     typescript: "npm:7.0.2"
@@ -1668,9 +1668,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jsii-rosetta@npm:^5.9.77":
-  version: 5.9.78
-  resolution: "jsii-rosetta@npm:5.9.78"
+"jsii-rosetta@npm:^5.9.78":
+  version: 5.9.79
+  resolution: "jsii-rosetta@npm:5.9.79"
   dependencies:
     "@jsii/check-node": "npm:^1.143.0"
     "@jsii/spec": "npm:^1.143.0"
@@ -1687,7 +1687,7 @@ __metadata:
     yargs: "npm:^17.7.3"
   bin:
     jsii-rosetta: bin/jsii-rosetta
-  checksum: 10c0/3eea73031f82b6bd30c90dfb610fab1b887c1333ebeac3db318236e2e04a5e693df2e0823ee9aba1bc18d9c1a439bc7f3b85f9dd7428beb123995f8b0dc60d19
+  checksum: 10c0/35be330ce33825a6a617305ed8f0d05f087f1d829571a5dab1731a36a76c0569af735cab321821a1eb6d2c4736c6d4164de2a0975f7884ad7f9507385373d967
   languageName: node
   linkType: hard
 
