@@ -1,0 +1,14 @@
+---
+# Workaround for k3s v1.37.3+k3s1: the packaged chart passes --force-conflicts
+# with --server-side=false, so every upgrade fails and retries forever.
+# https://github.com/k3s-io/helm-controller/issues/367
+# Remove once k3s ships the klipper-helm fix (k3s-io/k3s#15125).
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: gateway-api-crd
+  namespace: kube-system
+spec:
+  forceConflicts: false
+  # Keep explicit: the default, reinstall, would delete the Gateway API CRDs.
+  failurePolicy: retry
