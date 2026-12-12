@@ -714,9 +714,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cdk8s-cli@npm:2.207.90":
-  version: 2.207.90
-  resolution: "cdk8s-cli@npm:2.207.90"
+"cdk8s-cli@npm:2.207.91":
+  version: 2.207.91
+  resolution: "cdk8s-cli@npm:2.207.91"
   dependencies:
     "@types/node": "npm:^16"
     ajv: "npm:^8.20.0"
@@ -737,7 +737,7 @@ __metadata:
     yargs: "npm:^15"
   bin:
     cdk8s: bin/cdk8s
-  checksum: 10c0/853a661576efedefd59134e5f936920eb2c48e33a3553b7d3be176ec51bb4a05f397eb8ee6b92b688e3353cd9b97a407353b6b71a883f5e6f3b16886fcf5a040
+  checksum: 10c0/070e8e06604f1fad6fa109cf3fd7153c9a9681f4bd9836d56d7d78ae353ebe73cfbd92b49b587a6c5cf1e87babf3d121d73f625011262864484f55e1659f2f67
   languageName: node
   linkType: hard
 
@@ -785,7 +785,7 @@ __metadata:
   dependencies:
     "@types/node": "npm:26.6.11"
     cdk8s: "npm:2.70.59"
-    cdk8s-cli: "npm:2.207.90"
+    cdk8s-cli: "npm:2.207.91"
     constructs: "npm:10.8.1"
     ts-node: "npm:10.9.2"
     typescript: "npm:7.0.2"
