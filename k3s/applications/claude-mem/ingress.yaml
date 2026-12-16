@@ -1,0 +1,55 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: claude-mem
+  namespace: claude-mem
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: memory.homelab.properties
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: claude-mem
+                port:
+                  name: http
+  tls:
+    - secretName: claude-mem-tls
+      hosts:
+        - memory.homelab.properties
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: claude-mem-ui
+  namespace: claude-mem
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    # Browser only: Authentik login in front of the viewer. Clients use the
+    # claude-mem ingress, which relies on claude-mem's own tokens.
+    traefik.ingress.kubernetes.io/router.middlewares: monitoring-authentik-forwardauth@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: memory-ui.homelab.properties
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: claude-mem
+                port:
+                  name: http
+  tls:
+    - secretName: claude-mem-ui-tls
+      hosts:
+        - memory-ui.homelab.properties

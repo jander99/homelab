@@ -25,6 +25,14 @@
   },
   "customManagers": [
     {
+      "description": "claude-mem npm pin baked into the worker image",
+      "customType": "regex",
+      "managerFilePatterns": ["/^applications/claude-mem-worker/Dockerfile$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\\n\\s*ARG \\w+=(?<currentValue>\\S+)"
+      ]
+    },
+    {
       "description": "Image volume references, which the kubernetes manager does not detect",
       "customType": "regex",
       "managerFilePatterns": ["/^k3s/.+\\.yaml$/"],

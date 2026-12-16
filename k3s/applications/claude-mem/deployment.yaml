@@ -1,0 +1,92 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: claude-mem
+  namespace: claude-mem
+  labels:
+    app: claude-mem
+spec:
+  replicas: 1
+  # One writer only: SQLite on an RWO volume.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: claude-mem
+  template:
+    metadata:
+      labels:
+        app: claude-mem
+    spec:
+      automountServiceAccountToken: false
+      # Stop Kubernetes injecting CLAUDE_MEM_SERVICE_* vars, which the
+      # entrypoint would copy into settings.json.
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: worker
+          image: ghcr.io/jander99/claude-mem-worker:17.12.0
+          ports:
+            - name: http
+              containerPort: 37700
+          env:
+            - name: TZ
+              value: America/New_York
+            - name: CLAUDE_MEM_WORKER_HOST
+              value: "0.0.0.0"
+            - name: CLAUDE_MEM_WORKER_PORT
+              value: "37700"
+            - name: CLAUDE_MEM_ALLOWED_ORIGINS
+              value: "https://memory.homelab.properties,https://memory-ui.homelab.properties"
+            - name: CLAUDE_MEM_AUTO_UPDATE
+              value: "false"
+            - name: CLAUDE_MEM_PROVIDER
+              value: "openai-compatible"
+            - name: CLAUDE_MEM_OPENAI_COMPAT_BASE_URL
+              value: "https://api.subq.ai/v1"
+            - name: CLAUDE_MEM_OPENAI_COMPAT_MODEL
+              value: "subq-savant-1.4"
+            # "on" sends no reasoning field; "off" sends one SubQ may reject.
+            - name: CLAUDE_MEM_OPENAI_COMPAT_REASONING
+              value: "on"
+            - name: CLAUDE_MEM_QUOTA_FALLBACK_PROVIDER
+              value: "off"
+          envFrom:
+            - secretRef:
+                name: claude-mem
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 30
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 3Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: claude-mem-data

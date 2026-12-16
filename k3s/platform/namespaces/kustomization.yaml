@@ -21,3 +21,4 @@ resources:
   - goldilocks.yaml
   - flux-system.yaml
   - tailscale.yaml
+  - claude-mem.yaml
