@@ -140,6 +140,32 @@ data:
           name: Goldilocks
           slug: goldilocks
           provider: !Find [authentik_providers_proxy.proxyprovider, [name, goldilocks-provider]]
+      - model: authentik_providers_proxy.proxyprovider
+        state: present
+        identifiers:
+          name: claude-mem-provider
+        attrs:
+          name: claude-mem-provider
+          mode: forward_single
+          external_host: https://memory-ui.homelab.properties
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      - model: authentik_core.application
+        state: present
+        identifiers:
+          slug: claude-mem
+        attrs:
+          name: claude-mem
+          slug: claude-mem
+          provider: !Find [authentik_providers_proxy.proxyprovider, [name, claude-mem-provider]]
+      # Only homelab-admins may open the memory UI.
+      - model: authentik_policies.policybinding
+        state: present
+        identifiers:
+          target: !Find [authentik_core.application, [slug, claude-mem]]
+          group: !Find [authentik_core.group, [name, homelab-admins]]
+        attrs:
+          order: 0
       - model: authentik_outposts.outpost
         state: present
         identifiers:
@@ -151,6 +177,7 @@ data:
             - !Find [authentik_providers_proxy.proxyprovider, [name, prometheus-provider]]
             - !Find [authentik_providers_proxy.proxyprovider, [name, alertmanager-provider]]
             - !Find [authentik_providers_proxy.proxyprovider, [name, goldilocks-provider]]
+            - !Find [authentik_providers_proxy.proxyprovider, [name, claude-mem-provider]]
           config:
             authentik_host: https://auth.homelab.properties
             authentik_host_insecure: false

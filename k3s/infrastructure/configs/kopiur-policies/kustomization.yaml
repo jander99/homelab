@@ -53,3 +53,6 @@ resources:
   - snapshotschedule-loki.yaml
   - snapshotpolicy-tempo.yaml
   - snapshotschedule-tempo.yaml
+  # Enable together with applications/claude-mem.
+  # - snapshotpolicy-claude-mem.yaml
+  # - snapshotschedule-claude-mem.yaml

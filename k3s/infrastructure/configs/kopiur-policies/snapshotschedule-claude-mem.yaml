@@ -1,0 +1,12 @@
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotSchedule
+metadata:
+  name: claude-mem-scheduled
+  namespace: claude-mem
+spec:
+  policyRef:
+    name: claude-mem
+  schedule:
+    cron: "4 7,19 * * *"
+    runOnCreate: false
