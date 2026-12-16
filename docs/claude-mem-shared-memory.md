@@ -17,7 +17,7 @@ The first merge builds the image but deploys nothing from `k3s/applications/clau
 
 1. Wait for the **claude-mem Image** workflow on `master`.
 2. Make the GHCR package `claude-mem-worker` public (new packages are private).
-3. Add the SubQ key:
+3. The SubQ key is already in the secret. To rotate it:
    `sops k3s/applications/claude-mem/secret.sops.yaml`
 4. In a second PR, uncomment `claude-mem/` in `k3s/applications/kustomization.yaml`
    and the two claude-mem lines in
