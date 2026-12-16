@@ -126,12 +126,12 @@ jobs:
       - name: Write step summary
         if: always()
         run: |
-          echo "## Flux Validation Results" >> $GITHUB_STEP_SUMMARY
-          echo "### flux-local test" >> $GITHUB_STEP_SUMMARY
-          head -c 30000 /tmp/flux-test-output.txt >> $GITHUB_STEP_SUMMARY || echo "(no test output)" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### flux-local diff" >> $GITHUB_STEP_SUMMARY
-          head -c 30000 /tmp/flux-diff-output.txt >> $GITHUB_STEP_SUMMARY || echo "(no diff output)" >> $GITHUB_STEP_SUMMARY
+          echo "## Flux Validation Results" >> "$GITHUB_STEP_SUMMARY"
+          echo "### flux-local test" >> "$GITHUB_STEP_SUMMARY"
+          head -c 30000 /tmp/flux-test-output.txt >> "$GITHUB_STEP_SUMMARY" || echo "(no test output)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### flux-local diff" >> "$GITHUB_STEP_SUMMARY"
+          head -c 30000 /tmp/flux-diff-output.txt >> "$GITHUB_STEP_SUMMARY" || echo "(no diff output)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Post PR comment
         if: always() && github.event_name == 'pull_request'
