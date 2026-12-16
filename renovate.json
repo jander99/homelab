@@ -102,6 +102,11 @@
       "groupName": "github-actions"
     },
     {
+      "description": "Pin GitHub Actions to commit SHAs; Renovate keeps the digest and the version comment current",
+      "matchManagers": ["github-actions"],
+      "pinDigests": true
+    },
+    {
       "description": "Group npm/yarn dependency updates; require 7-day minimum age to guard against supply chain attacks",
       "matchManagers": ["npm"],
       "groupName": "npm-dependencies",
