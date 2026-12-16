@@ -53,6 +53,8 @@ Subdirectory deep-dives: `docker/AGENTS.md`, `docker/media/AGENTS.md`, `docker/p
 3. `flux-local diff ks --path k3s/clusters/homelab --branch-orig origin/master` (post-comments on PR)
 4. `kubeconformist` and `cdk8s synth` steps are present but disabled (`if: false` placeholders)
 
+Two supporting workflows guard the Renovate surface: `workflow-lint.yaml` runs `actionlint` and `zizmor` on workflow changes (Renovate edits action pins, so the workflows themselves need validation), and `dependency-review.yaml` runs GitHub's dependency review on `package.json` / `yarn.lock` changes. Actions are pinned to commit SHAs; Renovate maintains the pins via `pinDigests`.
+
 `.pre-commit-config.yaml` mirrors the yamllint rules at commit time so the same indentation / duplicate-key / trailing-space checks fire before push.
 
 **.yamllint.yaml** disables `line-length`, `document-start`, `truthy`, `octal-values` (K8s/Helm YAML frequently trips them by design). Indentation (2 spaces, consistent) and `key-duplicates` are the headline rules. `*.sops.yaml` is excluded everywhere (base64 padding, intentional trailing whitespace).
