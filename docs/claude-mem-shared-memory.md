@@ -91,6 +91,11 @@ For the viewer, open `https://memory-ui.homelab.properties` and log in to
 Authentik. Authentik adds the API token to each request, so that login has full
 API access.
 
+The worker serves its Work view (review, rules, focus, setup) only to its own
+machine. The `ui-proxy` sidecar presents `memory-ui` requests as local so those
+pages load. Features that need a logged-in coding agent or files on your laptop
+still do not work. A claude-mem upgrade can break this; check the viewer after one.
+
 ## Upgrades
 
 Renovate bumps `CLAUDE_MEM_VERSION` in the Dockerfile, the workflow publishes

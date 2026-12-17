@@ -86,7 +86,31 @@ spec:
               memory: 512Mi
             limits:
               memory: 3Gi
+        # Serves memory-ui: see ui-proxy.mjs.
+        - name: ui-proxy
+          image: ghcr.io/jander99/claude-mem-worker:17.12.0
+          command: ["node", "/proxy/ui-proxy.mjs"]
+          ports:
+            - name: ui
+              containerPort: 37701
+          volumeMounts:
+            - name: ui-proxy
+              mountPath: /proxy
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: ui
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
       volumes:
+        - name: ui-proxy
+          configMap:
+            name: claude-mem-ui-proxy
         - name: data
           persistentVolumeClaim:
             claimName: claude-mem-data

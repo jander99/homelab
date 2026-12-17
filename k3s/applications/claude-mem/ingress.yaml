@@ -48,7 +48,7 @@ spec:
               service:
                 name: claude-mem
                 port:
-                  name: http
+                  name: ui
   tls:
     - secretName: claude-mem-ui-tls
       hosts:

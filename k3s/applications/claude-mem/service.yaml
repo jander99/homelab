@@ -13,3 +13,6 @@ spec:
     - name: http
       port: 37700
       targetPort: http
+    - name: ui
+      port: 37701
+      targetPort: ui
