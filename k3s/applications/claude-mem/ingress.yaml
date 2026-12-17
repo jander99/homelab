@@ -35,7 +35,7 @@ metadata:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     # Browser only: Authentik login in front of the viewer. Clients use the
     # claude-mem ingress, which relies on claude-mem's own tokens.
-    traefik.ingress.kubernetes.io/router.middlewares: monitoring-authentik-forwardauth@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: claude-mem-authentik-forwardauth@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:

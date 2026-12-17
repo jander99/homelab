@@ -1,0 +1,15 @@
+---
+# Forward auth for the viewer. Separate from the shared monitoring middleware
+# so only this ingress copies the API token header from Authentik. Traefik
+# replaces any X-Claude-Mem-Token the browser sends.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: authentik-forwardauth
+  namespace: claude-mem
+spec:
+  forwardAuth:
+    address: http://authentik-outpost.authentik.svc.cluster.local:9000/outpost.goauthentik.io/auth/traefik
+    trustForwardHeader: true
+    authResponseHeaders:
+      - X-Claude-Mem-Token
