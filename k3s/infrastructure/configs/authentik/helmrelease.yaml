@@ -60,6 +60,11 @@ spec:
       name: authentik-secret
       valuesKey: gatus-oidc-client-secret
       targetPath: authentik.env.GATUS_OIDC_CLIENT_SECRET
+    # Same value as CLAUDE_MEM_LOCAL_API_TOKEN in the claude-mem Secret.
+    - kind: Secret
+      name: authentik-secret
+      valuesKey: claude-mem-api-token
+      targetPath: authentik.env.CLAUDE_MEM_API_TOKEN
     - kind: Secret
       name: authentik-secret
       valuesKey: postgresql-password
