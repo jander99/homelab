@@ -40,7 +40,7 @@ spec:
   securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
   containers:
     - name: helper
-      image: ghcr.io/jander99/claude-mem-worker:17.12.0
+      image: ghcr.io/jander99/claude-mem-worker:17.13.0
       command: ["sleep", "900"]
       volumeMounts: [{name: data, mountPath: /data}]
   volumes:
