@@ -29,6 +29,7 @@ resources:
   - pv-telemetry.yaml
   - pv-authentik.yaml
   - pv-tdarr.yaml
+  - pv-claude-mem.yaml
   - clusterrepository.yaml
   - job-cleanup-rbac.yaml
   - job-cleanup-cronjob.yaml
