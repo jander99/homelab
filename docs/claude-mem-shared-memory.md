@@ -19,17 +19,44 @@ Both Pi-holes must resolve both hosts to 192.168.1.200.
 
 ## Move existing memory
 
-Do this before any client points at the new worker. It replaces the empty
-database. On the machine with the most history:
+Do this before any client points at the new worker. It replaces the worker's
+database. Run it from the machine with the most history.
 
 ```sh
-claude-mem stop
 sqlite3 ~/.claude-mem/claude-mem.db ".backup /tmp/claude-mem-seed.db"
-POD=$(kubectl -n claude-mem get pod -l app=claude-mem -o name)
-kubectl -n claude-mem cp /tmp/claude-mem-seed.db "${POD#pod/}":/data/claude-mem/seed.db
-kubectl -n claude-mem exec "$POD" -- sh -c \
+
+# Flux would undo the scale-down, so suspend it first.
+flux suspend kustomization apps
+kubectl -n claude-mem scale deploy/claude-mem --replicas=0
+kubectl -n claude-mem wait --for=delete pod -l app=claude-mem
+kubectl -n claude-mem apply -f - <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: seed-helper
+spec:
+  securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
+  containers:
+    - name: helper
+      image: ghcr.io/jander99/claude-mem-worker:17.12.0
+      command: ["sleep", "900"]
+      volumeMounts: [{name: data, mountPath: /data}]
+  volumes:
+    - name: data
+      persistentVolumeClaim: {claimName: claude-mem-data}
+EOF
+kubectl -n claude-mem wait --for=condition=Ready pod/seed-helper
+kubectl -n claude-mem cp /tmp/claude-mem-seed.db seed-helper:/data/claude-mem/seed.db
+kubectl -n claude-mem exec seed-helper -- sh -c \
   'cd /data/claude-mem && rm -f claude-mem.db-wal claude-mem.db-shm && mv seed.db claude-mem.db'
-kubectl -n claude-mem delete "$POD"
+
+# The database is tied to the source machine's device ID. Remove the ID the
+# worker made for itself, or it refuses to open the database.
+kubectl -n claude-mem exec seed-helper -- node -e 'const fs=require("fs"),f="/data/claude-mem/settings.json",s=JSON.parse(fs.readFileSync(f));delete s.CLAUDE_MEM_CLOUD_SYNC_DEVICE_ID;fs.writeFileSync(f,JSON.stringify(s,null,2))'
+
+kubectl -n claude-mem delete pod seed-helper
+kubectl -n claude-mem scale deploy/claude-mem --replicas=1
+flux resume kustomization apps
 rm /tmp/claude-mem-seed.db
 ```
 
