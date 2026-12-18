@@ -2,13 +2,13 @@
 # promtool unit tests for k3s/infrastructure/configs/monitoring/prometheusrule-flux.yaml.
 #
 # Run with tests/run-promtool-tests.sh (it extracts the PrometheusRule body
-# into flux-rules.yaml next to this file in a temp dir). The input series
+# into flux.yaml next to this file in a temp dir). The input series
 # mirror the real gotk_resource_info output of kube-state-metrics v2.21.0:
 # there is NO suspended label on normal resources (spec.suspend is unset, so
 # the label path resolves to nil and KSM drops the label), suspended="true"
 # only on a suspended one.
 rule_files:
-  - flux-rules.yaml
+  - flux.yaml
 evaluation_interval: 1m
 tests:
   - interval: 1m
