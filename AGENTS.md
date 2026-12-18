@@ -59,6 +59,8 @@ Two supporting workflows guard the Renovate surface: `workflow-lint.yaml` runs `
 
 **.yamllint.yaml** disables `line-length`, `document-start`, `truthy`, `octal-values` (K8s/Helm YAML frequently trips them by design). Indentation (2 spaces, consistent) and `key-duplicates` are the headline rules. `*.sops.yaml` is excluded everywhere (base64 padding, intentional trailing whitespace).
 
+Renovate upgrade PRs also get an AI review (`jander99/ai-review-action`): the reviewer prompt is `.ai-review/renovate-upgrade.md` and the repo's upgrade invariants are `.ai-review/policy.md`. Update both when an invariant moves (CRD-bearing chart, never-automerge list, chart-version-vs-appVersion quirk).
+
 ## CONVENTIONS
 
 **Docker** (`docker/AGENTS.md` for the full list):
