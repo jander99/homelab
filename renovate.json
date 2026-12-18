@@ -49,6 +49,23 @@
       ]
     },
     {
+      "description": "CI tool pins annotated with '# renovate:' in the Flux Validate workflow (optional versioning/extractVersion)",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/flux-validate\\.yaml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>\\S+))?(?: extractVersion=(?<extractVersion>\\S+))?\\n\\s*\\w+: \"(?<currentValue>[^\"]+)\""
+      ]
+    },
+    {
+      "description": "CRDs-catalog commit pin in the Flux Validate workflow (git-refs digest)",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/flux-validate\\.yaml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) packageName=(?<packageName>\\S+) depName=(?<depName>\\S+) currentValue=(?<currentValue>\\S+)\\n\\s*CRDS_CATALOG_REF: \"(?<currentDigest>[^\"]+)\""
+      ],
+      "autoReplaceStringTemplate": "# renovate: datasource={{{datasource}}} packageName={{{packageName}}} depName={{{depName}}} currentValue={{{currentValue}}}\n  CRDS_CATALOG_REF: \"{{{newDigest}}}\""
+    },
+    {
       "description": "k3s version pins annotated with '# renovate:' (upgrade Plan + Ansible bootstrap)",
       "customType": "regex",
       "managerFilePatterns": [

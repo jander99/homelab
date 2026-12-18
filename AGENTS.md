@@ -50,14 +50,18 @@ Subdirectory deep-dives: `docker/AGENTS.md`, `docker/media/AGENTS.md`, `docker/p
 
 1. `yamllint -c .yamllint.yaml` on `k3s/applications/`, `k3s/infrastructure/`, `k3s/platform/`, `k3s/clusters/homelab/`, `.github/workflows/` (NOT on `docker/**` — pre-existing trailing-space issues are tracked separately)
 2. `flux-local test --path k3s/clusters/homelab --enable-helm` (builds every Kustomization and renders every HelmRelease with its values; `postRenderers` are not applied)
-3. `flux-local diff ks --path k3s/clusters/homelab --branch-orig origin/master` (post-comments on PR)
-4. `kubeconformist` and `cdk8s synth` steps are present but disabled (`if: false` placeholders)
+3. `flux-local diff ks` + `flux-local diff hr --all-namespaces` against `origin/master` (post-comments on PR). `diff ks` shows Kustomization output (HelmRelease values, ConfigMaps); `diff hr` additionally runs `helm template` for every HelmRelease whose inputs changed and diffs the rendered cluster objects. `--all-namespaces` is required on `diff hr` or releases outside `flux-system` are silently skipped.
+4. `kubeconform` validates the fully rendered manifests (`flux-local build all --enable-helm`) against the Kubernetes schemas plus the `datreeio/CRDs-catalog` pinned to the `CRDS_CATALOG_REF` commit (bumped by hand). The kubeconform summary is also posted in the PR comment. Missing-schema policy: resources whose CRD is not in the catalog (currently the `kopiur.home-operations.com` SnapshotPolicy / SnapshotSchedule / ClusterRepository) are listed in the step summary but do not fail the job, because their API group is in `KUBECONFORM_MISSING_SCHEMA_GROUPS`; a missing schema in any other group (including built-in kinds, e.g. after a `KUBERNETES_VERSION` bump with no published schemas) fails the job, as do invalid manifests and schema fetch errors. Only the `cdk8s synth` step is still an `if: false` placeholder.
+
+Tool versions (flux-local, kustomize, flux CLI, yamllint, kubeconform) are pinned in the `env:` block of `flux-validate.yaml`, maintained by Renovate, and setup-python uses 3.15. The `flux-local test` step sets `PYTEST_ADDOPTS` to silence the pytest-asyncio fixture-loop-scope deprecation warning. See "Local toolchain" under COMMANDS to keep your machine in sync.
 
 Two supporting workflows guard the Renovate surface: `workflow-lint.yaml` runs `actionlint` and `zizmor` on workflow changes (Renovate edits action pins, so the workflows themselves need validation), and `dependency-review.yaml` runs GitHub's dependency review on `package.json` / `yarn.lock` changes. Actions are pinned to commit SHAs; Renovate maintains the pins via `pinDigests`.
 
 `.pre-commit-config.yaml` mirrors the yamllint rules at commit time so the same indentation / duplicate-key / trailing-space checks fire before push.
 
 **.yamllint.yaml** disables `line-length`, `document-start`, `truthy`, `octal-values` (K8s/Helm YAML frequently trips them by design). Indentation (2 spaces, consistent) and `key-duplicates` are the headline rules. `*.sops.yaml` is excluded everywhere (base64 padding, intentional trailing whitespace).
+
+Renovate upgrade PRs also get an AI review (`jander99/ai-review-action`): the reviewer prompt is `.ai-review/renovate-upgrade.md` and the repo's upgrade invariants are `.ai-review/policy.md`. Update both when an invariant moves (CRD-bearing chart, never-automerge list, chart-version-vs-appVersion quirk).
 
 ## CONVENTIONS
 
@@ -112,10 +116,22 @@ ansible-playbook -i inventory/hosts.yml playbooks/bootstrap-flux.yml
 # CDK8s synth
 yarn nx run cdk8s:synth
 
+# Local toolchain (user-level, no sudo; versions match the env block in
+# .github/workflows/flux-validate.yaml, which Renovate bumps - re-sync after a bump)
+uv tool install --force flux-local==8.4.0      # needs Python >= 3.13
+brew install yamllint helm                      # yamllint 1.38.0 (pinned in CI); helm is not pinned in CI
+# Binaries go in ~/.local/bin; verify each tarball against the release checksums file:
+#   flux v2.10.2 (fluxcd/flux2), kustomize v5.8.3 (kubernetes-sigs/kustomize),
+#   kubeconform v0.8.0 (yannh/kubeconform), actionlint v1.7.12 (rhysd/actionlint),
+#   promtool from prometheus v3.17.0 (prometheus/prometheus)
+export PYTEST_ADDOPTS="-o asyncio_default_fixture_loop_scope=function"  # silences the pytest-asyncio warning, as CI does
+
 # Lint + validate (matches CI)
 yamllint -c .yamllint.yaml k3s/applications k3s/infrastructure k3s/platform k3s/clusters/homelab .github/workflows
 flux-local test --path k3s/clusters/homelab --skip-invalid-kustomization-paths --enable-helm
 flux-local diff ks --path k3s/clusters/homelab --skip-invalid-kustomization-paths --branch-orig origin/master
+flux-local diff hr --path k3s/clusters/homelab --all-namespaces --skip-invalid-kustomization-paths --branch-orig origin/master
+flux-local build all k3s/clusters/homelab --enable-helm --skip-invalid-kustomization-paths --skip-secrets --output-file /tmp/rendered.yaml
 
 # SOPS
 sops k3s/infrastructure/configs/<file>.sops.yaml     # edit

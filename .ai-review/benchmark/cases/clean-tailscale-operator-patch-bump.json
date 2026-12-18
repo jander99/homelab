@@ -1,0 +1,11 @@
+{
+  "id": "clean-tailscale-operator-patch-bump",
+  "kind": "clean",
+  "source": "homelab PR #576 (98bebb5)",
+  "title": "chore(tailscale-operator): update helm release tailscale-operator to v1.106.6",
+  "diff": "diff --git a/k3s/infrastructure/controllers/tailscale-operator/helmrelease.yaml b/k3s/infrastructure/controllers/tailscale-operator/helmrelease.yaml\nindex 636841c..0f26566 100644\n--- a/k3s/infrastructure/controllers/tailscale-operator/helmrelease.yaml\n+++ b/k3s/infrastructure/controllers/tailscale-operator/helmrelease.yaml\n@@ -10,7 +10,7 @@ spec:\n   chart:\n     spec:\n       chart: tailscale-operator\n-      version: '1.106.4'\n+      version: '1.106.6'\n       sourceRef:\n         kind: HelmRepository\n         name: tailscale\n",
+  "files": {
+    "k3s/infrastructure/controllers/tailscale-operator/helmrelease.yaml": "---\napiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata:\n  name: tailscale-operator\n  namespace: flux-system\nspec:\n  interval: 30m\n  targetNamespace: tailscale\n  chart:\n    spec:\n      chart: tailscale-operator\n      version: '1.106.6'\n      sourceRef:\n        kind: HelmRepository\n        name: tailscale\n        namespace: flux-system\n  install:\n    crds: CreateReplace\n    remediation:\n      retries: 3\n  upgrade:\n    crds: CreateReplace\n    remediation:\n      retries: 3\n  values:\n    # OAuth credentials come from the SOPS secret `operator-oauth`\n    # (keys: client_id, client_secret) in the tailscale namespace.\n    # Leaving oauth.clientId unset makes the chart mount that secret.\n    installCRDs: true\n    operatorConfig:\n      defaultTags:\n        - \"tag:k8s-operator\"\n      resources:\n        requests:\n          cpu: 10m\n          memory: 64Mi\n        limits:\n          memory: 256Mi\n"
+  },
+  "bugs": []
+}

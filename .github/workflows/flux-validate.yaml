@@ -27,10 +27,30 @@ permissions:
   pull-requests: write
 
 env:
-  FLUX_LOCAL_VERSION: "8.3.0"
-  KUSTOMIZE_VERSION: "v5.7.1"
-  FLUX_VERSION: "2.8.7"
+  # renovate: datasource=pypi depName=flux-local versioning=pep440
+  FLUX_LOCAL_VERSION: "8.4.0"
+  # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize extractVersion=^kustomize/(?<version>v.+)$
+  KUSTOMIZE_VERSION: "v5.8.3"
+  # renovate: datasource=github-releases depName=fluxcd/flux2 extractVersion=^v(?<version>.+)$
+  FLUX_VERSION: "2.10.2"
+  # renovate: datasource=pypi depName=yamllint versioning=pep440
   YAMLLINT_VERSION: "1.38.0"
+  # renovate: datasource=github-releases depName=yannh/kubeconform
+  KUBECONFORM_VERSION: "v0.8.0"
+  # Kubernetes version kubeconform validates the built-in schemas against.
+  # Follows k3s (same Renovate group as the k3s Plan and the Ansible pin);
+  # extractVersion turns v1.37.3+k3s1 into 1.37.3. Pinned instead of
+  # kubeconform's "master" default so a schema change upstream cannot break
+  # CI without a change in this repo.
+  # renovate: datasource=github-releases depName=k3s-io/k3s extractVersion=^v(?<version>\d+\.\d+\.\d+)\+k3s\d+$
+  KUBERNETES_VERSION: "1.37.3"
+  # API groups allowed to have no schema in kubeconform (comma-separated).
+  # Anything else that is skipped for a missing schema fails the job.
+  KUBECONFORM_MISSING_SCHEMA_GROUPS: "kopiur.home-operations.com"
+  # datreeio/CRDs-catalog commit the kubeconform CRD schemas are fetched from.
+  # Pinned to a SHA so a new upstream commit cannot change CI results.
+  # renovate: datasource=git-refs packageName=https://github.com/datreeio/CRDs-catalog depName=datreeio/CRDs-catalog currentValue=main
+  CRDS_CATALOG_REF: "3b743852b824013b4c6f16fbe7668882adb3e9af"
 
 jobs:
   flux-validate:
@@ -57,7 +77,7 @@ jobs:
         run: |
           curl -s https://fluxcd.io/install.sh | sudo FLUX_VERSION=${{ env.FLUX_VERSION }} bash
 
-      - name: Set up Python 3.13
+      - name: Set up Python 3.15
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.15'
@@ -67,6 +87,16 @@ jobs:
 
       - name: Install yamllint
         run: pip install yamllint==${{ env.YAMLLINT_VERSION }}
+
+      - name: Install kubeconform
+        run: |
+          cd /tmp
+          base="https://github.com/yannh/kubeconform/releases/download/${{ env.KUBECONFORM_VERSION }}"
+          curl -sSLO "${base}/kubeconform-linux-amd64.tar.gz"
+          curl -sSLO "${base}/CHECKSUMS"
+          grep ' kubeconform-linux-amd64.tar.gz$' CHECKSUMS | sha256sum -c -
+          tar -xzf kubeconform-linux-amd64.tar.gz
+          sudo mv kubeconform /usr/local/bin/
 
       - name: Configure SOPS age key
         env:
@@ -96,6 +126,13 @@ jobs:
 
       - name: flux-local test
         id: flux_test
+        env:
+          # flux-local test runs pytest in-process; pytest-asyncio warns on
+          # every run that asyncio_default_fixture_loop_scope is unset, and
+          # that warning ends up in the PR comment. Setting the option
+          # explicitly (to "function", the value the warning says future
+          # versions default to) silences it without patching site-packages.
+          PYTEST_ADDOPTS: "-o asyncio_default_fixture_loop_scope=function"
         # --enable-helm runs `helm template` for every HelmRelease with its
         # values, so a chart that rejects them fails here instead of in the
         # cluster. postRenderers are not applied. Needs flux-local >= 8.3.0
@@ -117,11 +154,74 @@ jobs:
           set -o pipefail
           flux-local diff ks --path k3s/clusters/homelab --skip-invalid-kustomization-paths --branch-orig origin/master 2>&1 | tee /tmp/flux-diff-output.txt
 
-      - name: kubeconformist (placeholder)
-        # actionlint:ignore[if-cond]
-        if: false
+      - name: flux-local diff (Helm releases)
+        id: flux_diff_hr
+        # `diff ks` compares only the Kustomization output (HelmRelease values,
+        # ConfigMaps, ...); it explicitly disables Helm inflation, so what a
+        # chart actually renders is invisible there. `diff hr` inflates the
+        # chart for every HelmRelease whose inputs changed and diffs the
+        # resulting cluster objects. --all-namespaces is required: without it
+        # the HelmRelease selector defaults to the flux-system namespace and
+        # every release installed elsewhere (monitoring, media, ...) is
+        # silently skipped.
+        if: always()
         run: |
-          echo "TODO: run kubeconformist schema validation"
+          set -o pipefail
+          flux-local diff hr --path k3s/clusters/homelab --all-namespaces --skip-invalid-kustomization-paths --branch-orig origin/master 2>&1 | tee /tmp/flux-diff-hr-output.txt
+
+      - name: kubeconform
+        id: kubeconform
+        # Validates the *rendered* manifests (kustomize output plus HelmRelease
+        # inflation) against the official Kubernetes schemas and the
+        # datreeio/CRDs-catalog for custom resources. `flux-local build all
+        # --enable-helm` is the same rendering `flux-local test` exercises, but
+        # written to a file so kubeconform can consume it. --skip-secrets keeps
+        # SOPS-encrypted (or undecryptable) Secrets out of the render; they are
+        # Secrets either way, so schema validation adds nothing there.
+        #
+        # Missing-schema policy: a CRD that is not published in the catalog
+        # (today: kopiur.home-operations.com SnapshotPolicy/SnapshotSchedule/
+        # ClusterRepository) is REPORTED in the step summary, not silently
+        # ignored, and does not fail the job as long as its API group is in
+        # KUBECONFORM_MISSING_SCHEMA_GROUPS; a missing schema in any other
+        # group (including built-in kinds) fails the job. -ignore-missing-schemas is only
+        # acceptable because the JSON report is parsed in the summary step and
+        # every skipped kind is listed. It never hides a real problem:
+        # kubeconform still exits non-zero on invalid manifests, and a schema
+        # fetch failure is an error, not a "missing" schema. If a new kind
+        # appears in the report, add its schema to the catalog lookup or to
+        # this policy deliberately.
+        run: |
+          if ! flux-local build all k3s/clusters/homelab --enable-helm \
+            --skip-invalid-kustomization-paths --skip-secrets \
+            --output-file /tmp/rendered.yaml; then
+            echo "::error::flux-local build all failed (render error), kubeconform not run"
+            exit 1
+          fi
+          kubeconform -summary -verbose -output json -ignore-missing-schemas \
+            -kubernetes-version "${{ env.KUBERNETES_VERSION }}" \
+            -schema-location default \
+            -schema-location "https://raw.githubusercontent.com/datreeio/CRDs-catalog/${{ env.CRDS_CATALOG_REF }}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
+            /tmp/rendered.yaml > /tmp/kubeconform.json
+
+          # Guard: -ignore-missing-schemas must only cover the API groups
+          # listed in KUBECONFORM_MISSING_SCHEMA_GROUPS. A skipped built-in
+          # kind (e.g. KUBERNETES_VERSION bumped to one with no published
+          # schemas) or a new CRD group without a catalog schema fails the
+          # job instead of passing with nothing validated.
+          unexpected=$(jq -r --arg allowed "$KUBECONFORM_MISSING_SCHEMA_GROUPS" '
+            ($allowed | split(",")) as $ok
+            | [.resources[] | select(.status == "statusSkipped")
+                | (if (.version | contains("/")) then (.version | split("/")[0]) else "core" end) as $group
+                | select($ok | index($group) | not)
+                | "\($group) \(.version) \(.kind)"]
+            | unique[]
+          ' /tmp/kubeconform.json)
+          if [ -n "$unexpected" ]; then
+            echo "::error::kubeconform found no schema for kinds outside KUBECONFORM_MISSING_SCHEMA_GROUPS:"
+            echo "$unexpected"
+            exit 1
+          fi
 
       - name: Write step summary
         if: always()
@@ -130,32 +230,121 @@ jobs:
           echo "### flux-local test" >> "$GITHUB_STEP_SUMMARY"
           head -c 30000 /tmp/flux-test-output.txt >> "$GITHUB_STEP_SUMMARY" || echo "(no test output)" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "### flux-local diff" >> "$GITHUB_STEP_SUMMARY"
+          echo "### flux-local diff (Kustomizations)" >> "$GITHUB_STEP_SUMMARY"
           head -c 30000 /tmp/flux-diff-output.txt >> "$GITHUB_STEP_SUMMARY" || echo "(no diff output)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### flux-local diff (Helm releases)" >> "$GITHUB_STEP_SUMMARY"
+          head -c 30000 /tmp/flux-diff-hr-output.txt >> "$GITHUB_STEP_SUMMARY" || echo "(no diff output)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### kubeconform" >> "$GITHUB_STEP_SUMMARY"
+          if [ -s /tmp/kubeconform.json ]; then
+            jq -r '
+              "Summary: valid=\(.summary.valid) invalid=\(.summary.invalid) errors=\(.summary.errors) skipped(no schema)=\(.summary.skipped)",
+              ([.resources[] | select(.status == "statusSkipped")]
+                | group_by("\(.version) \(.kind)")[]
+                | "- \(.[0].kind) (\(.[0].version)) x\(length)  [no schema found]"),
+              (.resources[] | select(.status != "statusValid" and .status != "statusSkipped")
+                | "\(.status): \(.kind) \(.version) \(.name) \(.msg)")
+            ' /tmp/kubeconform.json >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "(no kubeconform output)" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Post PR comment
         if: always() && github.event_name == 'pull_request'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          TEST_OUTCOME: ${{ steps.flux_test.outcome }}
+          DIFF_KS_OUTCOME: ${{ steps.flux_diff.outcome }}
+          DIFF_HR_OUTCOME: ${{ steps.flux_diff_hr.outcome }}
+          KUBECONFORM_OUTCOME: ${{ steps.kubeconform.outcome }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
             const fs = require('fs');
+            // GitHub rejects comment bodies over 65536 characters. 60000
+            // leaves room for the header and the truncation notice, and the
+            // per-section budgeting below guarantees fences stay balanced.
             const maxLen = 60000;
 
-            let testOutput = '';
-            let diffOutput = '';
-            try { testOutput = fs.readFileSync('/tmp/flux-test-output.txt', 'utf8'); } catch(e) {}
-            try { diffOutput = fs.readFileSync('/tmp/flux-diff-output.txt', 'utf8'); } catch(e) {}
+            const read = (path) => {
+              try { return fs.readFileSync(path, 'utf8'); } catch (e) { return ''; }
+            };
+            const testOutput = read('/tmp/flux-test-output.txt');
+            const diffKsOutput = read('/tmp/flux-diff-output.txt');
+            const diffHrOutput = read('/tmp/flux-diff-hr-output.txt');
 
-            const combined = `### flux-local test\n\`\`\`\n${testOutput}\n\`\`\`\n\n### flux-local diff\n\`\`\`\n${diffOutput}\n\`\`\``;
+            // Step outcomes come in through the step's env block and are read
+            // here with process.env, never interpolated into this script.
+            const stepNames = [
+              ['flux-local test', process.env.TEST_OUTCOME],
+              ['flux-local diff (Kustomizations)', process.env.DIFF_KS_OUTCOME],
+              ['flux-local diff (HelmReleases)', process.env.DIFF_HR_OUTCOME],
+              ['kubeconform', process.env.KUBECONFORM_OUTCOME],
+            ];
+            const failed = stepNames.filter(([, outcome]) => outcome === 'failure').map(([name]) => name);
+
+            // kubeconform summary line. A missing report means the step never
+            // wrote one (it did not run, or the render failed first).
+            let kubeconformLine;
+            const kcRaw = read('/tmp/kubeconform.json');
+            if (!kcRaw.trim()) {
+              kubeconformLine = 'kubeconform did not run (no /tmp/kubeconform.json).';
+            } else {
+              try {
+                const s = JSON.parse(kcRaw).summary;
+                kubeconformLine = `Summary: valid=${s.valid} invalid=${s.invalid} errors=${s.errors} skipped(no schema)=${s.skipped}`;
+              } catch (e) {
+                kubeconformLine = 'kubeconform report could not be parsed.';
+              }
+            }
+
+            const header = '## Flux Validation Results\n\n';
+            const failureLine = failed.length
+              ? `**Failed step(s):** ${failed.join(', ')}\n\n`
+              : '';
+            const sections = [
+              ['flux-local test', testOutput],
+              ['flux-local diff (Kustomizations)', diffKsOutput],
+              ['flux-local diff (HelmReleases)', diffHrOutput],
+              ['kubeconform', kubeconformLine],
+            ];
 
             let body;
-            if (!diffOutput.trim()) {
-              body = '## Flux Validation Results\n\nNo Flux changes detected.';
-            } else if (combined.length > maxLen) {
-              body = '## Flux Validation Results\n\n' + combined.slice(0, maxLen) + '\n\n... output truncated';
+            if (!diffKsOutput.trim() && !diffHrOutput.trim() && failed.length === 0) {
+              // Only claim "no changes" when no step failed: a failed step can
+              // leave both diffs empty without meaning nothing changed.
+              body = `${header}No Flux changes detected.\n\n${kubeconformLine}\n`;
             } else {
-              body = '## Flux Validation Results\n\n' + combined;
+              body = header + failureLine;
+              let remaining = maxLen - body.length;
+              let truncated = false;
+              for (let i = 0; i < sections.length; i++) {
+                const [title, rawText] = sections[i];
+                // Heading + fence lines around the section text.
+                const overhead = `### ${title}\n\`\`\`\n\n\`\`\`\n\n`.length;
+                // Fair share of what is left, so one giant section cannot
+                // crowd the others (the diffs) out of the comment entirely.
+                // The short kubeconform line is last and always fits, since
+                // each share keeps at least a quarter of the remaining budget.
+                const share = Math.floor(remaining / (sections.length - i)) - overhead;
+                if (share <= 200) { truncated = true; continue; }
+                // A literal fence inside the output would close the block
+                // early and leave the real closing fence opening a new,
+                // unterminated one. Defang it.
+                let sectionText = rawText.replace(/`{3}/g, '` ` `');
+                if (sectionText.length > share) {
+                  sectionText = sectionText.slice(0, share);
+                  truncated = true;
+                }
+                // Truncating the text (not the whole body) means the closing
+                // fence is always emitted, so a cut can never leave an
+                // unterminated code block.
+                const block = `### ${title}\n\`\`\`\n${sectionText}\n\`\`\`\n\n`;
+                body += block;
+                remaining -= block.length;
+              }
+              if (truncated) body += '\n... output truncated';
             }
 
             await github.rest.issues.createComment({
