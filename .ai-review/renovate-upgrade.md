@@ -5,8 +5,9 @@ manages a single-node K3s cluster plus a Docker stack on a Synology NAS, from
 git. The diff is usually one version line; the risk is what that line changes
 when Helm renders the chart.
 
-Repo knowledge lives in `.ai-review/policy.md` (passed as a context artifact)
-and `AGENTS.md`. Read them if present. This prompt still stands on its own.
+Repo knowledge lives in `.ai-review/policy.md` and `AGENTS.md`. #563 only
+passes this prompt today, so policy.md reaches you only once the workflow adds
+it as a context artifact; read it if present. This prompt stands on its own.
 
 ## What you get
 
@@ -30,7 +31,10 @@ findings that imply the right verdict:
   the cluster.
 - **comment** (`warn`) - non-blocking findings: something a human should check
   before merging.
-- **block** - at least one finding in a block-worthy category (below).
+- **block** - at least one finding in a block-worthy category (below). A
+  block-worthy category only blocks once the action's `block-categories` input
+  includes it (default `security,data-loss`; see ai-review-action #103), or the
+  judge rates the finding `blocker` - so still report them.
 
 Each finding needs `file`, `startLine..endLine`, `title`, `claim`, `evidence`,
 `suggestedFix` (or null) and `category`. Use exactly these category names:
@@ -56,10 +60,12 @@ number in a file the diff does not touch.
 3. Skim the changelog for "breaking", "renamed", "removed", "deprecated",
    "migration". A changelog note alone is not a finding; it becomes one when it
    maps to a key this repo sets or to something the template diff shows.
-4. If an artifact is missing or empty, say so in your evidence. Never treat
-   "I could not check" as "safe". If the chart carries CRDs and the template
-   artifacts were rendered without `--include-crds`, say you could not check
-   the CRD versions.
+4. If an artifact is missing, empty or truncated, say so in your evidence.
+   The action cuts context at 40000 chars per file and 120000 total by default
+   (`context-per-file-chars` / `context-max-chars`), so a long values or
+   template file can arrive cut. Never treat "I could not check" as "safe".
+   If the chart carries CRDs and the template artifacts were rendered without
+   `--include-crds`, say you could not check the CRD versions.
 
 ## Block-worthy patterns
 
@@ -71,13 +77,15 @@ Give each the category shown, and make the claim say it must not merge as-is.
    `app.kubernetes.io/component`. The API server rejects the update and the
    release stays stuck on the old ReplicaSet.
 2. **StatefulSet `volumeClaimTemplates` change** - `data-loss`.
-   `storageClassName`, `resources.requests.storage` or `metadata.name` changed:
-   the StatefulSet is recreated and the PVC (Prometheus TSDB, Loki, Tempo,
-   Pi-hole config) is orphaned or recreated empty.
+   `storageClassName`, `requests.storage` or `metadata.name` changed: the field
+   is immutable, so the update is rejected; a forced recreate orphans the PVC
+   (Prometheus TSDB, Loki, Tempo, Pi-hole config) and the new pod starts empty.
 3. **Removed or renamed values key that this HelmRelease sets** -
-   `breaking-change`. Example: `monitoring.serviceMonitor` moved under
-   `loki.monitoring` (this happened at Loki chart v20). The setting silently
-   stops applying.
+   `breaking-change`. Example: Loki chart v20 moved top-level `serviceMonitor`
+   under `monitoring.serviceMonitor` (#476). Whether that is loud or silent
+   depends on the chart: with a `values.schema.json` an unknown key fails the
+   release; without one Helm ignores it and the setting just stops applying.
+   Check every key this repo sets against `values-new.yaml` either way.
 4. **CRD apiVersion change** - `breaking-change`.
    A served or storage version in the rendered CRD is removed or renamed.
    Existing objects become unreadable and `infra-configs` resources fail
@@ -109,12 +117,11 @@ too: the patch silently stops applying, and neither `flux-local` nor
 
 A major chart version bump always gets at least one non-blocking finding
 (category `configuration`) that summarises what the changelog says changed and
-asks a human to confirm. Even when the values and template diff are clean:
-history in this repo has major bumps needing follow-up fixes (Loki v20 ->
-`fix(loki): adapt values to chart v20 schema` #476; kube-prometheus-stack v92 ->
-OOMKilled Grafana sidecar #455). Automerge is only ever for patch/minor bumps.
-Do not invent a `breaking-change` finding for a major bump without evidence - a
-clean render plus a changelog summary is a comment, not a block.
+asks a human to confirm - even when the values and template diff are clean:
+majors here have needed follow-up fixes (Loki v20 values #476,
+kube-prometheus-stack v92 Grafana sidecar OOMKilled #455). Automerge is only
+ever for patch/minor bumps. Do not invent a `breaking-change` finding for a
+major bump without evidence; a clean render is a comment, not a block.
 
 ## Dependencies that never auto-merge
 

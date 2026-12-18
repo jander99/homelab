@@ -56,6 +56,9 @@ removed or renamed served version can orphan existing objects.
   `kubeEtcd` / `kubeScheduler` / `kubeControllerManager` / `kubeProxy` scrape
   switches. Do not enable the last three: K3s binds them to 127.0.0.1.
 
+A chart with a `values.schema.json` rejects unknown keys (loud); one without it
+ignores them, so the setting silently stops applying - the harder failure.
+
 ## postRenderers are invisible to CI
 
 `flux-local test` and `helm template` do not apply `postRenderers` (AGENTS.md
@@ -83,9 +86,9 @@ Everything else arrives as `k3s-workloads` (one branch per k3s folder) or
 
 ## Major bumps have bitten before
 
-Verified in history: Loki chart v20 needed `fix(loki): adapt values to chart v20
-schema` (#476) and kube-prometheus-stack v92 left the Grafana sidecar OOMKilled
-(#455). A clean render is not proof a major is safe.
+Verified in history: Loki chart v20 needed a values fix (#476) and
+kube-prometheus-stack v92 left the Grafana sidecar OOMKilled (#455). A clean
+render is not proof a major is safe.
 
 ## What CI proves, and what it does not
 
