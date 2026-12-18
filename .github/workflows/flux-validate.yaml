@@ -28,11 +28,11 @@ permissions:
 
 env:
   # renovate: datasource=pypi depName=flux-local versioning=pep440
-  FLUX_LOCAL_VERSION: "8.3.0"
+  FLUX_LOCAL_VERSION: "8.4.0"
   # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize extractVersion=^kustomize/(?<version>v.+)$
-  KUSTOMIZE_VERSION: "v5.7.1"
+  KUSTOMIZE_VERSION: "v5.8.3"
   # renovate: datasource=github-releases depName=fluxcd/flux2 extractVersion=^v(?<version>.+)$
-  FLUX_VERSION: "2.8.7"
+  FLUX_VERSION: "2.10.2"
   # renovate: datasource=pypi depName=yamllint versioning=pep440
   YAMLLINT_VERSION: "1.38.0"
   # renovate: datasource=github-releases depName=yannh/kubeconform
@@ -77,7 +77,7 @@ jobs:
         run: |
           curl -s https://fluxcd.io/install.sh | sudo FLUX_VERSION=${{ env.FLUX_VERSION }} bash
 
-      - name: Set up Python 3.13
+      - name: Set up Python 3.15
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.15'
@@ -126,6 +126,13 @@ jobs:
 
       - name: flux-local test
         id: flux_test
+        env:
+          # flux-local test runs pytest in-process; pytest-asyncio warns on
+          # every run that asyncio_default_fixture_loop_scope is unset, and
+          # that warning ends up in the PR comment. Setting the option
+          # explicitly (to "function", the value the warning says future
+          # versions default to) silences it without patching site-packages.
+          PYTEST_ADDOPTS: "-o asyncio_default_fixture_loop_scope=function"
         # --enable-helm runs `helm template` for every HelmRelease with its
         # values, so a chart that rejects them fails here instead of in the
         # cluster. postRenderers are not applied. Needs flux-local >= 8.3.0
