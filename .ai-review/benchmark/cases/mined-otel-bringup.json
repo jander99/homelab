@@ -1,0 +1,168 @@
+{
+  "id": "mined-otel-bringup",
+  "kind": "mined",
+  "source": "homelab PR #190 (c6e170c)",
+  "title": "feat(otel): add OpenTelemetry Collector + Tempo to k3s testbed (#190)",
+  "diff": "diff --git a/k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml b/k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml\nnew file mode 100644\nindex 0000000..a5344d8\n--- /dev/null\n+++ b/k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml\n@@ -0,0 +1,167 @@\n+---\n+apiVersion: helm.toolkit.fluxcd.io/v2\n+kind: HelmRelease\n+metadata:\n+  name: opentelemetry-collector\n+  namespace: telemetry\n+spec:\n+  interval: 1h\n+  timeout: 10m\n+  chart:\n+    spec:\n+      chart: opentelemetry-collector\n+      version: \"0.155.0\"\n+      sourceRef:\n+        kind: HelmRepository\n+        name: open-telemetry\n+        namespace: flux-system\n+      interval: 12h\n+  values:\n+    # Contrib \"kube\" distribution. Provides kubeletstats, k8scluster, hostmetrics\n+    # on top of the core receivers. K8S_NODE_NAME is supplied via downward API\n+    # by the chart's DaemonSet template.\n+    mode: daemonset\n+\n+    image:\n+      repository: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-k8s\n+      tag: \"0.155.0\"\n+\n+    command:\n+      name: otelcol-k8s\n+\n+    config:\n+      receivers:\n+        # Cluster-wide condition/allocatable metrics from the K8s API.\n+        k8scluster:\n+          auth_type: serviceAccount\n+          collection_interval: 30s\n+          node_conditions_to_report: [Ready, MemoryPressure, DiskPressure]\n+          allocatable_types_to_report: [cpu, memory, ephemeral-storage, pods]\n+        # Per-node kubelet metrics (CPU, memory, network, fs at the pod level).\n+        kubeletstats:\n+          auth_type: serviceAccount\n+          endpoint: \"${env:K8S_NODE_NAME}:10250\"\n+          insecure_skip_verify: true\n+          collection_interval: 30s\n+          node: \"${env:K8S_NODE_NAME}\"\n+          k8s_api_config:\n+            auth_type: serviceAccount\n+          metrics:\n+            k8s.container.cpu.node.utilization:\n+              enabled: true\n+            k8s.pod.cpu.node.utilization:\n+              enabled: true\n+            k8s.container.memory.node.utilization:\n+              enabled: true\n+            k8s.pod.memory.node.utilization:\n+              enabled: true\n+        # Host-level metrics — needs /proc and /sys mounted (see extraVolumes).\n+        hostmetrics:\n+          collection_interval: 30s\n+          scrapers:\n+            cpu: {}\n+            memory: {}\n+            disk: {}\n+            filesystem:\n+              mount_points:\n+                - mount_path: /\n+                  fs_type: ext4\n+                - mount_path: /var/lib/containerd\n+              exclude_mount_points:\n+                - mount_path: /proc*\n+                - mount_path: /sys*\n+                - mount_path: /dev/*\n+                - mount_path: /var/lib/kubelet/*\n+            load: {}\n+            paging: {}\n+            network: {}\n+            processes: {}\n+        # OTLP receiver — apps can ship traces/metrics/logs to us on 4317/4318.\n+        otlp:\n+          protocols:\n+            grpc:\n+              endpoint: 0.0.0.0:4317\n+            http:\n+              endpoint: 0.0.0.0:4318\n+\n+      processors:\n+        memory_limiter:\n+          check_interval: 5s\n+          limit_percentage: 80\n+          spike_limit_percentage: 20\n+        batch:\n+          send_batch_size: 1024\n+          timeout: 5s\n+        resourcedetection:\n+          detectors: [env, k8scluster]\n+\n+      exporters:\n+        # Forward received traces to the in-cluster Tempo monolithic.\n+        otlp:\n+          endpoint: tempo.telemetry.svc.cluster.local:4317\n+          tls:\n+            insecure: true\n+        # Local debug exporter for metrics/logs (stdout) — cheap to leave on\n+        # for visibility until a metrics pipeline is wired into Prometheus.\n+        debug: {}\n+\n+      extensions:\n+        health_check: {}\n+        k8s_observer:\n+          auth_type: serviceAccount\n+          observe_pods: true\n+          observe_nodes: true\n+\n+      service:\n+        extensions: [health_check, k8s_observer]\n+        pipelines:\n+          traces:\n+            receivers: [otlp]\n+            processors: [memory_limiter, batch, resourcedetection]\n+            exporters: [otlp]\n+          metrics:\n+            receivers: [otlp, k8scluster, kubeletstats, hostmetrics]\n+            processors: [memory_limiter, batch, resourcedetection]\n+            exporters: [debug]\n+          logs:\n+            receivers: [otlp]\n+            processors: [memory_limiter, batch, resourcedetection]\n+            exporters: [debug]\n+\n+    # RBAC: the k8scluster and kubeletstats receivers need read access to\n+    # pods, nodes, namespaces, services, and replicasets.\n+    serviceAccount:\n+      create: true\n+    clusterRole:\n+      create: true\n+    rbac:\n+      create: true\n+\n+    # hostmetrics needs the host's /proc, /sys, and containerd socket mounted.\n+    extraVolumes:\n+      - name: host-proc\n+        hostPath:\n+          path: /proc\n+      - name: host-sys\n+        hostPath:\n+          path: /sys\n+      - name: host-containerd\n+        hostPath:\n+          path: /var/run/containerd\n+    extraVolumeMounts:\n+      - name: host-proc\n+        mountPath: /hostfs/proc\n+        readOnly: true\n+      - name: host-sys\n+        mountPath: /hostfs/sys\n+        readOnly: true\n+      - name: host-containerd\n+        mountPath: /var/run/containerd\n+        readOnly: true\n+\n+    resources:\n+      requests:\n+        cpu: 50m\n+        memory: 128Mi\n+      limits:\n+        memory: 256Mi\n",
+  "files": {
+    "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml": "---\napiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata:\n  name: opentelemetry-collector\n  namespace: telemetry\nspec:\n  interval: 1h\n  timeout: 10m\n  chart:\n    spec:\n      chart: opentelemetry-collector\n      version: \"0.155.0\"\n      sourceRef:\n        kind: HelmRepository\n        name: open-telemetry\n        namespace: flux-system\n      interval: 12h\n  values:\n    # Contrib \"kube\" distribution. Provides kubeletstats, k8scluster, hostmetrics\n    # on top of the core receivers. K8S_NODE_NAME is supplied via downward API\n    # by the chart's DaemonSet template.\n    mode: daemonset\n\n    image:\n      repository: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-k8s\n      tag: \"0.155.0\"\n\n    command:\n      name: otelcol-k8s\n\n    config:\n      receivers:\n        # Cluster-wide condition/allocatable metrics from the K8s API.\n        k8scluster:\n          auth_type: serviceAccount\n          collection_interval: 30s\n          node_conditions_to_report: [Ready, MemoryPressure, DiskPressure]\n          allocatable_types_to_report: [cpu, memory, ephemeral-storage, pods]\n        # Per-node kubelet metrics (CPU, memory, network, fs at the pod level).\n        kubeletstats:\n          auth_type: serviceAccount\n          endpoint: \"${env:K8S_NODE_NAME}:10250\"\n          insecure_skip_verify: true\n          collection_interval: 30s\n          node: \"${env:K8S_NODE_NAME}\"\n          k8s_api_config:\n            auth_type: serviceAccount\n          metrics:\n            k8s.container.cpu.node.utilization:\n              enabled: true\n            k8s.pod.cpu.node.utilization:\n              enabled: true\n            k8s.container.memory.node.utilization:\n              enabled: true\n            k8s.pod.memory.node.utilization:\n              enabled: true\n        # Host-level metrics — needs /proc and /sys mounted (see extraVolumes).\n        hostmetrics:\n          collection_interval: 30s\n          scrapers:\n            cpu: {}\n            memory: {}\n            disk: {}\n            filesystem:\n              mount_points:\n                - mount_path: /\n                  fs_type: ext4\n                - mount_path: /var/lib/containerd\n              exclude_mount_points:\n                - mount_path: /proc*\n                - mount_path: /sys*\n                - mount_path: /dev/*\n                - mount_path: /var/lib/kubelet/*\n            load: {}\n            paging: {}\n            network: {}\n            processes: {}\n        # OTLP receiver — apps can ship traces/metrics/logs to us on 4317/4318.\n        otlp:\n          protocols:\n            grpc:\n              endpoint: 0.0.0.0:4317\n            http:\n              endpoint: 0.0.0.0:4318\n\n      processors:\n        memory_limiter:\n          check_interval: 5s\n          limit_percentage: 80\n          spike_limit_percentage: 20\n        batch:\n          send_batch_size: 1024\n          timeout: 5s\n        resourcedetection:\n          detectors: [env, k8scluster]\n\n      exporters:\n        # Forward received traces to the in-cluster Tempo monolithic.\n        otlp:\n          endpoint: tempo.telemetry.svc.cluster.local:4317\n          tls:\n            insecure: true\n        # Local debug exporter for metrics/logs (stdout) — cheap to leave on\n        # for visibility until a metrics pipeline is wired into Prometheus.\n        debug: {}\n\n      extensions:\n        health_check: {}\n        k8s_observer:\n          auth_type: serviceAccount\n          observe_pods: true\n          observe_nodes: true\n\n      service:\n        extensions: [health_check, k8s_observer]\n        pipelines:\n          traces:\n            receivers: [otlp]\n            processors: [memory_limiter, batch, resourcedetection]\n            exporters: [otlp]\n          metrics:\n            receivers: [otlp, k8scluster, kubeletstats, hostmetrics]\n            processors: [memory_limiter, batch, resourcedetection]\n            exporters: [debug]\n          logs:\n            receivers: [otlp]\n            processors: [memory_limiter, batch, resourcedetection]\n            exporters: [debug]\n\n    # RBAC: the k8scluster and kubeletstats receivers need read access to\n    # pods, nodes, namespaces, services, and replicasets.\n    serviceAccount:\n      create: true\n    clusterRole:\n      create: true\n    rbac:\n      create: true\n\n    # hostmetrics needs the host's /proc, /sys, and containerd socket mounted.\n    extraVolumes:\n      - name: host-proc\n        hostPath:\n          path: /proc\n      - name: host-sys\n        hostPath:\n          path: /sys\n      - name: host-containerd\n        hostPath:\n          path: /var/run/containerd\n    extraVolumeMounts:\n      - name: host-proc\n        mountPath: /hostfs/proc\n        readOnly: true\n      - name: host-sys\n        mountPath: /hostfs/sys\n        readOnly: true\n      - name: host-containerd\n        mountPath: /var/run/containerd\n        readOnly: true\n\n    resources:\n      requests:\n        cpu: 50m\n        memory: 128Mi\n      limits:\n        memory: 256Mi\n"
+  },
+  "bugs": [
+    {
+      "id": "rbac-values-block",
+      "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+      "description": "The values set a top-level `rbac.create` block, which the chart does not define (`serviceAccount.create` + `clusterRole.create` are the supported keys), so the HelmRelease fails the chart values schema and never installs.",
+      "ranges": [
+        {
+          "startLine": 137,
+          "endLine": 138
+        }
+      ]
+    },
+    {
+      "id": "image-tag-chart-vs-app",
+      "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+      "description": "The image tag is pinned to the chart version (0.155.0), but the collector image is published under the chart appVersion (0.151.0); no 0.155.0 image exists, so the pods cannot pull and stay in ImagePullBackOff.",
+      "ranges": [
+        {
+          "startLine": 27,
+          "endLine": 27
+        }
+      ]
+    },
+    {
+      "id": "k8scluster-receiver-name",
+      "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+      "description": "The receiver is declared as `k8scluster` and referenced that way in the metrics pipeline, but the registered receiver type is `k8s_cluster` (with underscore); the collector refuses to start.",
+      "ranges": [
+        {
+          "startLine": 35,
+          "endLine": 35
+        },
+        {
+          "startLine": 123,
+          "endLine": 123
+        }
+      ]
+    },
+    {
+      "id": "node-name-env-var",
+      "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+      "description": "The kubeletstats endpoint and node use `${env:K8S_NODE_NAME}`, but the chart injects OTEL_K8S_NODE_NAME via the downward API; the unset variable leaves an empty endpoint and node.",
+      "ranges": [
+        {
+          "startLine": 43,
+          "endLine": 43
+        },
+        {
+          "startLine": 46,
+          "endLine": 46
+        }
+      ]
+    },
+    {
+      "id": "hostmetrics-filesystem-scraper",
+      "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+      "description": "The hostmetrics filesystem scraper uses keys the v0.151.0 schema does not define: `mount_points` is not a filesystem scraper key (only include_mount_points / exclude_mount_points exist), and exclude_mount_points must be a map with mount_points as a string list, not a list of mount_path maps. The hostmetrics receiver fails to decode. #194 removed the filesystem scraper block when it moved host metrics to the chart preset.",
+      "ranges": [
+        {
+          "startLine": 65,
+          "endLine": 74
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "rbac-values-block": [
+      {
+        "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+        "line": 137,
+        "before": [
+          "    rbac:",
+          "      create: true"
+        ],
+        "after": []
+      }
+    ],
+    "image-tag-chart-vs-app": [
+      {
+        "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+        "line": 27,
+        "before": [
+          "      tag: \"0.155.0\""
+        ],
+        "after": [
+          "      # Chart v0.155.0 ships appVersion 0.151.0 (the collector binary, not the",
+          "      # chart version). Pin the tag explicitly to avoid Chart vs image drift.",
+          "      tag: \"0.151.0\""
+        ]
+      }
+    ],
+    "k8scluster-receiver-name": [
+      {
+        "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+        "line": 35,
+        "before": [
+          "        k8scluster:"
+        ],
+        "after": [
+          "        # The receiver type is `k8s_cluster` (with underscore) — the bare",
+          "        # word `k8scluster` is not registered and the collector refuses",
+          "        # to start with it in the config.",
+          "        k8s_cluster:"
+        ]
+      },
+      {
+        "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+        "line": 123,
+        "before": [
+          "            receivers: [otlp, k8scluster, kubeletstats, hostmetrics]"
+        ],
+        "after": [
+          "            receivers: [otlp, k8s_cluster, kubeletstats, hostmetrics]"
+        ]
+      }
+    ],
+    "node-name-env-var": [
+      {
+        "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+        "line": 43,
+        "before": [
+          "          endpoint: \"${env:K8S_NODE_NAME}:10250\""
+        ],
+        "after": [
+          "          endpoint: \"${env:OTEL_K8S_NODE_NAME}:10250\""
+        ]
+      },
+      {
+        "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+        "line": 46,
+        "before": [
+          "          node: \"${env:K8S_NODE_NAME}\""
+        ],
+        "after": [
+          "          node: \"${env:OTEL_K8S_NODE_NAME}\""
+        ]
+      }
+    ],
+    "hostmetrics-filesystem-scraper": [
+      {
+        "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+        "line": 65,
+        "before": [
+          "            filesystem:",
+          "              mount_points:",
+          "                - mount_path: /",
+          "                  fs_type: ext4",
+          "                - mount_path: /var/lib/containerd",
+          "              exclude_mount_points:",
+          "                - mount_path: /proc*",
+          "                - mount_path: /sys*",
+          "                - mount_path: /dev/*",
+          "                - mount_path: /var/lib/kubelet/*"
+        ],
+        "after": []
+      }
+    ]
+  }
+}
