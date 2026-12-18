@@ -19,9 +19,16 @@ spec:
           # `Progressing` is excluded: an upgrade in progress is also
           # Ready=False but is not a failure (the HelmRelease timeout flips it
           # to UpgradeFailed if it really is stuck).
+          #
+          # suspended!="true", not suspended="false": kube-state-metrics
+          # skips a label whose path resolves to nil, and spec.suspend is
+          # unset (nil) on every Kustomization and HelmRelease here, so a
+          # normal resource has NO suspended label at all. Matching
+          # suspended="false" would select nothing and the alert would never
+          # fire. A negative matcher also matches an absent label.
           expr: |
             max by (customresource_kind, exported_namespace, name, reason) (
-              gotk_resource_info{ready="False", suspended="false", reason!~"Progressing"}
+              gotk_resource_info{ready="False", suspended!="true", reason!~"Progressing"}
             ) == 1
           for: 10m
           labels:

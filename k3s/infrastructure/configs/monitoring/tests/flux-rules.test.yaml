@@ -1,0 +1,53 @@
+---
+# promtool unit tests for k3s/infrastructure/configs/monitoring/prometheusrule-flux.yaml.
+#
+# Run with tests/run-promtool-tests.sh (it extracts the PrometheusRule body
+# into flux-rules.yaml next to this file in a temp dir). The input series
+# mirror the real gotk_resource_info output of kube-state-metrics v2.21.0:
+# there is NO suspended label on normal resources (spec.suspend is unset, so
+# the label path resolves to nil and KSM drops the label), suspended="true"
+# only on a suspended one.
+rule_files:
+  - flux-rules.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      # Failed HelmRelease that was rolled back: no suspended label.
+      - series: 'gotk_resource_info{customresource_kind="HelmRelease",exported_namespace="gatus",name="gatus",ready="False",reason="RollbackSucceeded"}'
+        values: '1x15'
+      # Failed Kustomization (health check on wait:true timed out).
+      - series: 'gotk_resource_info{customresource_kind="Kustomization",exported_namespace="flux-system",name="apps",ready="False",reason="HealthCheckFailed"}'
+        values: '1x15'
+      # Suspended resource: must not alert.
+      - series: 'gotk_resource_info{customresource_kind="Kustomization",exported_namespace="flux-system",name="paused",ready="False",reason="HealthCheckFailed",suspended="true"}'
+        values: '1x15'
+      # Upgrade in progress: Ready=False but not a failure.
+      - series: 'gotk_resource_info{customresource_kind="HelmRelease",exported_namespace="monitoring",name="kube-prometheus-stack",ready="False",reason="Progressing"}'
+        values: '1x15'
+    alert_rule_test:
+      # Pending, not firing before `for: 10m`.
+      - eval_time: 5m
+        alertname: FluxReconciliationFailed
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: FluxReconciliationFailed
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              customresource_kind: HelmRelease
+              exported_namespace: gatus
+              name: gatus
+              reason: RollbackSucceeded
+            exp_annotations:
+              summary: "Flux HelmRelease gatus/gatus reconciliation failed"
+              description: "Flux resource has been in a failed Ready state (RollbackSucceeded) for more than 10 minutes."
+          - exp_labels:
+              severity: critical
+              customresource_kind: Kustomization
+              exported_namespace: flux-system
+              name: apps
+              reason: HealthCheckFailed
+            exp_annotations:
+              summary: "Flux Kustomization flux-system/apps reconciliation failed"
+              description: "Flux resource has been in a failed Ready state (HealthCheckFailed) for more than 10 minutes."

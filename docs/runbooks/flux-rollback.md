@@ -60,7 +60,8 @@ flux reconcile hr <name> -n <namespace> --force  # force a one-off install/upgra
 
 `--reset` resets the failure count, `--force` forces an install or upgrade even
 when the release is in a failed state (both verified with
-`flux reconcile hr --help`, flux v2.9.x).
+`flux reconcile hr --help` on flux CLI 2.9.4; CI pins `FLUX_VERSION: 2.8.7`
+in `.github/workflows/flux-validate.yaml`, and both flags exist there too).
 
 If the Helm release itself is wedged in `pending-upgrade` / `pending-rollback`:
 
@@ -83,7 +84,6 @@ flux reconcile hr <name> -n <namespace> --reset
   the next interval.
 
 ## Drill (manual, needs a live cluster)
-
 Proves "a deliberately broken HelmRelease stops at the Kustomization":
 
 1. On a branch, set an impossible image tag or a bogus value on a non-critical
@@ -94,3 +94,23 @@ Proves "a deliberately broken HelmRelease stops at the Kustomization":
    (`helm -n gatus history gatus`).
 3. Expect `FluxReconciliationFailed` after 10m.
 4. Run steps 1-3 above and confirm everything returns to `Ready=True`.
+
+## Validating the alert rules
+
+The `FluxReconciliationFailed` expression reads `gotk_resource_info` from
+kube-state-metrics (Flux 2.x removed `gotk_reconcile_condition`). The rule has
+promtool unit tests next to it:
+
+```bash
+PROMTOOL=/path/to/promtool \
+  k3s/infrastructure/configs/monitoring/tests/run-promtool-tests.sh
+```
+
+The script extracts the rule body from
+`k3s/infrastructure/configs/monitoring/prometheusrule-flux.yaml` (so the test
+cannot drift from the rule) and runs `promtool check rules` + `promtool test
+rules` against `tests/flux-rules.test.yaml`. The test series have **no**
+`suspended` label for normal resources (KSM drops a label whose path is nil),
+`suspended="true"` for a suspended one, and a `Progressing` case; the test
+asserts the alert fires for a failed unsuspended HelmRelease and Kustomization
+and stays silent for the suspended and in-progress ones.
