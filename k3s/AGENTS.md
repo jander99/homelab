@@ -49,7 +49,7 @@ k3s/
 - **Do not run `ansible-playbook` commands from `BOOTSTRAP.md`** without verifying nodes are provisioned.
 - **Do not add namespaces inside `k3s/infrastructure/configs/`** — namespaces belong in `k3s/platform/namespaces/` (established pattern; all existing namespaces follow this).
 ## ROLLBACK
-- **Upgrade failures roll back per HelmRelease**: the Flux Kustomizations patch `upgrade.remediation` (`retries: 3`, `strategy: rollback`, `remediateLastFailure: true`) onto every HelmRelease, and run `wait: true`, so a broken upgrade keeps the Kustomization not-ready instead of letting dependents apply.
+- **Upgrade failures roll back per HelmRelease**: a single central policy in `k3s/clusters/homelab/kustomization.yaml` injects `upgrade.remediation` (`retries: 3`, `strategy: rollback`, `remediateLastFailure: true`) into the `spec.patches` of the `apps`, `infra-configs` and `infra-controllers` Flux Kustomizations, and they run `wait: true`, so a broken upgrade keeps the Kustomization not-ready instead of letting dependents apply. `install.remediation` is deliberately not part of the policy.
 - **Procedure**: `docs/runbooks/flux-rollback.md` (suspend → revert PR → resume → recover a stuck HelmRelease).
 - **Alerting**: `FluxReconciliationFailed` in `k3s/infrastructure/configs/monitoring/prometheusrule-flux.yaml` reads `gotk_resource_info` from kube-state-metrics custom resource state (Flux 2.x removed `gotk_reconcile_condition`).
 ## NOTES

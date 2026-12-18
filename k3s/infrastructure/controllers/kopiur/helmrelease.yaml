@@ -22,8 +22,6 @@ spec:
       retries: 3
   upgrade:
     crds: CreateReplace
-    remediation:
-      retries: 3
   values:
     # Cluster-scope so the ClusterRepository CRD can be cluster-wide;
     # SnapshotPolicy / SnapshotSchedule / Restore remain namespaced and live

@@ -12,8 +12,12 @@ The Flux Kustomizations run `wait: true`, so a broken HelmRelease keeps its
 Kustomization (and everything depending on it) not-ready instead of silently
 half-applying the next layer. Every HelmRelease also gets
 `upgrade.remediation: {retries: 3, strategy: rollback, remediateLastFailure: true}`
-from the patches in `k3s/clusters/homelab/{apps,infra-configs,infra-controllers}.yaml`,
-so a failed upgrade is rolled back to the last good release.
+from the single central policy in `k3s/clusters/homelab/kustomization.yaml`
+(injected into the `apps`, `infra-configs` and `infra-controllers` Flux
+Kustomizations' `spec.patches`),
+so a failed upgrade is rolled back to the last good release. `install.remediation`
+is intentionally not part of the policy (helm-controller uninstalls between
+install retries), so releases that want install retries keep their own block.
 
 ## 1. Freeze the bad revision
 

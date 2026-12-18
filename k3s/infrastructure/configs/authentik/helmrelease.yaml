@@ -11,9 +11,6 @@ spec:
     createNamespace: false
     remediation:
       retries: 3
-  upgrade:
-    remediation:
-      retries: 3
   chart:
     spec:
       chart: authentik

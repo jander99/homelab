@@ -19,9 +19,6 @@ spec:
     createNamespace: false
     remediation:
       retries: 3
-  upgrade:
-    remediation:
-      retries: 3
   values:
     # runOnControlPlane: true is required for single-node K3s clusters where
     # the control-plane node is also a worker. Remove this if adding worker nodes.

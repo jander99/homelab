@@ -18,9 +18,6 @@ spec:
   install:
     remediation:
       retries: 3
-  upgrade:
-    remediation:
-      retries: 3
   values:
     # Run the device plugin pod with the nvidia container runtime so NVML
     # libraries are mounted into the container. Without this the plugin crashes
