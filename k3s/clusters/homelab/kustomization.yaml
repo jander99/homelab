@@ -17,3 +17,54 @@ resources:
   - infra-configs.yaml
   - kopiur-policies.yaml
   - apps.yaml
+# Central HelmRelease remediation policy (#570), consolidated from the three
+# per-layer copies that used to live in apps/infra-configs/infra-controllers.
+#
+# Targeted only at the Flux Kustomizations that reconcile HelmReleases: apps,
+# infra-configs and infra-controllers. `platform` (namespaces/RBAC) and
+# `kopiur-policies` (SnapshotPolicy/SnapshotSchedule) contain no HelmReleases.
+#
+# Deliberate exceptions:
+# - `install.remediation` is intentionally NOT part of this policy.
+#   helm-controller performs an UNINSTALL between install retries, which is
+#   wrong for the controllers (see infra-controllers/flux2/helmrelease.yaml);
+#   releases that want install retries keep their own per-release block.
+# - No HelmRelease currently overrides the upgrade policy: every per-release
+#   `upgrade.remediation` was identical in effect (retries: 3; this patch
+#   supplied strategy/remediateLastFailure) and was removed. To add a future
+#   upgrade exception, exclude that release from this target (e.g. via a
+#   label selector) -- Flux applies spec.patches after the manifest, so a
+#   per-release value is overwritten, not preserved.
+#
+# Form: spec.patches is a plain list with no strategic-merge key, so kustomize
+# treats this as a JSON merge patch. JSON6902 `add /spec/patches/-` was tested
+# and fails with `doc is missing path: "/spec/patches/-": missing value` when
+# the field is absent. The merge form creates the field when absent and
+# replaces it when present, so it works in both cases; replacing is the
+# intended semantics now that this is the single source of truth.
+patches:
+  - target:
+      group: kustomize.toolkit.fluxcd.io
+      version: v1
+      kind: Kustomization
+      name: "^(apps|infra-configs|infra-controllers)$"
+    patch: |
+      apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      metadata:
+        name: ignored
+      spec:
+        patches:
+          - patch: |
+              apiVersion: helm.toolkit.fluxcd.io/v2
+              kind: HelmRelease
+              metadata:
+                name: ignored
+              spec:
+                upgrade:
+                  remediation:
+                    retries: 3
+                    strategy: rollback
+                    remediateLastFailure: true
+            target:
+              kind: HelmRelease

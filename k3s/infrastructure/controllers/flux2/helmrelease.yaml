@@ -53,12 +53,6 @@ spec:
     # against the helmreleases CRD in flux-system/gotk-components.yaml.
   upgrade:
     crds: CreateReplace
-    remediation:
-      retries: 3
-      # Explicit, though it is the documented default: roll back to the
-      # previous release on a failed upgrade. Never `uninstall` — that
-      # would delete the running Flux controllers.
-      strategy: rollback
   # The chart always renders a `crd-controller` ClusterRoleBinding subject
   # for ServiceAccount/source-watcher-controller, even with
   # `sourceWatcher.create: false` — the values flag gates the Deployment,

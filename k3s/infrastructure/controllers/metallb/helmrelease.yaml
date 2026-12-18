@@ -20,9 +20,6 @@ spec:
     createNamespace: true
     remediation:
       retries: 3
-  upgrade:
-    remediation:
-      retries: 3
   values:
     # This cluster only uses L2Advertisement (no BGPAdvertisement/BGPPeer
     # resources exist), so the frr-k8s BGP backend DaemonSet is unused dead

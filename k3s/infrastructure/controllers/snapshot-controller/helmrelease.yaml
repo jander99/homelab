@@ -25,8 +25,6 @@ spec:
       retries: 3
   upgrade:
     crds: CreateReplace
-    remediation:
-      retries: 3
   values:
     # CRDs are regular resources managed by the chart; must be true on fresh
     # install. The chart ships the v1 VolumeSnapshot, VolumeSnapshotContent,
