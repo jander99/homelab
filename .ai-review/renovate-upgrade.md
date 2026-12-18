@@ -134,6 +134,7 @@ If the PR bumps one of these, always leave at least one finding (category
 - Group `ansible` - bootstrap tooling, no runtime to test it against.
 - Anything under `docker/**` - the Synology Docker stack, not deployed by Flux.
 - npm deps (`package.json` / `yarn.lock`) - cdk8s tooling, not cluster state.
+  Not auto-merged today; must stay excluded when #571 enables automerge.
 
 ## Not worth flagging
 

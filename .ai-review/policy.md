@@ -1,8 +1,7 @@
 # Homelab upgrade policy
 
-Repo knowledge an AI reviewer needs for a Renovate upgrade PR in
-`jander99/homelab`. Verified against the tree when written; re-check when the
-structure moves.
+Repo knowledge an AI reviewer needs for a Renovate upgrade PR in `jander99/homelab`.
+Verified against the tree when written; re-check when the structure moves.
 
 ## Deployment model
 
@@ -79,7 +78,8 @@ From `renovate.json`:
   `ansible.posix`; `automerge: false`).
 - `docker/**` is in `ignorePaths`: that is the Synology Docker stack, not
   deployed by Flux.
-- Group `npm-dependencies` (`package.json` / `yarn.lock`, cdk8s tooling).
+- Group `npm-dependencies` (`package.json` / `yarn.lock`): not auto-merged today
+  (no automerge rule); keep excluded when #571 enables automerge.
 
 Everything else arrives as `k3s-workloads` (one branch per k3s folder) or
 `github-actions`.
