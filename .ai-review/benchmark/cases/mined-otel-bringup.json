@@ -59,6 +59,17 @@
           "endLine": 46
         }
       ]
+    },
+    {
+      "id": "hostmetrics-filesystem-scraper",
+      "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+      "description": "The hostmetrics filesystem scraper uses keys the v0.151.0 schema does not define: `mount_points` is not a filesystem scraper key (only include_mount_points / exclude_mount_points exist), and exclude_mount_points must be a map with mount_points as a string list, not a list of mount_path maps. The hostmetrics receiver fails to decode. #194 removed the filesystem scraper block when it moved host metrics to the chart preset.",
+      "ranges": [
+        {
+          "startLine": 65,
+          "endLine": 74
+        }
+      ]
     }
   ],
   "fixes": {
@@ -132,6 +143,25 @@
         "after": [
           "          node: \"${env:OTEL_K8S_NODE_NAME}\""
         ]
+      }
+    ],
+    "hostmetrics-filesystem-scraper": [
+      {
+        "file": "k3s/infrastructure/controllers/opentelemetry-collector/helmrelease.yaml",
+        "line": 65,
+        "before": [
+          "            filesystem:",
+          "              mount_points:",
+          "                - mount_path: /",
+          "                  fs_type: ext4",
+          "                - mount_path: /var/lib/containerd",
+          "              exclude_mount_points:",
+          "                - mount_path: /proc*",
+          "                - mount_path: /sys*",
+          "                - mount_path: /dev/*",
+          "                - mount_path: /var/lib/kubelet/*"
+        ],
+        "after": []
       }
     ]
   }

@@ -1,12 +1,16 @@
 #!/usr/bin/env node
 // Validates the cases in cases/*.json against the schema ai-review-action's
-// packages/benchmark/src/cases.ts enforces (validateCase), plus JSON parse.
+// packages/benchmark/src/cases.ts enforces (validateCase), plus JSON parse,
+// a non-zero exit when no cases are found, fixes for every bug in non-clean
+// cases, and fix edits within MATCH_SLACK lines of their bug's ranges.
 // Run: node .ai-review/benchmark/check-cases.mjs
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const KINDS = ['mined', 'seeded', 'clean'];
+// Same slack as packages/benchmark/src/score.ts MATCH_SLACK.
+const MATCH_SLACK = 3;
 const dir = join(dirname(fileURLToPath(import.meta.url)), 'cases');
 const isStringArray = (v) => Array.isArray(v) && v.every((l) => typeof l === 'string');
 
@@ -34,6 +38,9 @@ function validateCase(c, where) {
       }
     }
   }
+  // Stricter than the action: a non-clean case must carry fixes for every bug.
+  // A clean case may omit fixes (the action allows that).
+  if (c.kind !== 'clean' && (!c.fixes || typeof c.fixes !== 'object')) fail(`a ${c.kind} case needs a fixes object`);
   if (c.fixes !== undefined) {
     if (!c.fixes || typeof c.fixes !== 'object') fail('fixes must be an object');
     for (const bug of c.bugs) {
@@ -48,12 +55,20 @@ function validateCase(c, where) {
         if (text.split('\n').slice(e.line - 1, e.line - 1 + e.before.length).join('\n') !== e.before.join('\n')) {
           fail(`bug ${bug.id}: fix edit does not match ${e.file}:${e.line}`);
         }
+        // Repo rule: an edit must sit within MATCH_SLACK lines of a bug range,
+        // the same slack the scorer uses to match findings to bugs.
+        const near = bug.ranges.some((r) => e.file === bug.file && e.line >= r.startLine - MATCH_SLACK && e.line <= r.endLine + MATCH_SLACK);
+        if (!near) fail(`bug ${bug.id}: fix edit at ${e.file}:${e.line} is more than ${MATCH_SLACK} lines from its ranges`);
       }
     }
   }
 }
 
 const files = readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+if (files.length === 0) {
+  console.error(`no cases found in ${dir}`);
+  process.exit(1);
+}
 let failed = 0;
 console.log('id'.padEnd(34), 'kind'.padEnd(7), 'files', 'bugs', 'ranges', 'fix edits');
 for (const f of files) {
