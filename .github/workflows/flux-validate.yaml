@@ -27,24 +27,29 @@ permissions:
   pull-requests: write
 
 env:
+  # renovate: datasource=pypi depName=flux-local versioning=pep440
   FLUX_LOCAL_VERSION: "8.3.0"
+  # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize extractVersion=^kustomize/(?<version>v.+)$
   KUSTOMIZE_VERSION: "v5.7.1"
+  # renovate: datasource=github-releases depName=fluxcd/flux2 extractVersion=^v(?<version>.+)$
   FLUX_VERSION: "2.8.7"
+  # renovate: datasource=pypi depName=yamllint versioning=pep440
   YAMLLINT_VERSION: "1.38.0"
+  # renovate: datasource=github-releases depName=yannh/kubeconform
   KUBECONFORM_VERSION: "v0.8.0"
   # Kubernetes version kubeconform validates the built-in schemas against.
-  # Keep in sync with k3s_version in
-  # k3s/bootstrap/ansible/inventory/group_vars/all.yml (v1.37.3+k3s1).
-  # Pinned instead of kubeconform's "master" default so a schema change
-  # upstream cannot break CI without a change in this repo.
+  # Follows k3s (same Renovate group as the k3s Plan and the Ansible pin);
+  # extractVersion turns v1.37.3+k3s1 into 1.37.3. Pinned instead of
+  # kubeconform's "master" default so a schema change upstream cannot break
+  # CI without a change in this repo.
+  # renovate: datasource=github-releases depName=k3s-io/k3s extractVersion=^v(?<version>\d+\.\d+\.\d+)\+k3s\d+$
   KUBERNETES_VERSION: "1.37.3"
   # API groups allowed to have no schema in kubeconform (comma-separated).
   # Anything else that is skipped for a missing schema fails the job.
   KUBECONFORM_MISSING_SCHEMA_GROUPS: "kopiur.home-operations.com"
   # datreeio/CRDs-catalog commit the kubeconform CRD schemas are fetched from.
-  # Pinned to a SHA so a new upstream commit cannot change CI results. Bumped
-  # by hand (gh api repos/datreeio/CRDs-catalog/commits/main --jq .sha); a
-  # Renovate rule for this is a follow-up.
+  # Pinned to a SHA so a new upstream commit cannot change CI results.
+  # renovate: datasource=git-refs packageName=https://github.com/datreeio/CRDs-catalog depName=datreeio/CRDs-catalog currentValue=main
   CRDS_CATALOG_REF: "3b743852b824013b4c6f16fbe7668882adb3e9af"
 
 jobs:
