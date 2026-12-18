@@ -4,7 +4,7 @@ FROM oven/bun:1.3.12-debian AS bun
 FROM ghcr.io/astral-sh/uv:0.13.17 AS uv
 
 # Build on the full image: some tree-sitter grammars compile with node-gyp.
-FROM node:22-trixie AS build
+FROM node:26-trixie AS build
 
 # renovate: datasource=npm depName=claude-mem versioning=semver
 ARG CLAUDE_MEM_VERSION=17.13.0
@@ -20,7 +20,7 @@ RUN mkdir -p /tmp/pkg /opt/claude-mem \
  && npm cache clean --force \
  && rm -rf /tmp/pkg
 
-FROM node:22-trixie-slim
+FROM node:26-trixie-slim
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates git procps \
