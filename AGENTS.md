@@ -57,6 +57,8 @@ Tool versions (flux-local, kustomize, flux CLI, yamllint, kubeconform) are pinne
 
 Two supporting workflows guard the Renovate surface: `workflow-lint.yaml` runs `actionlint` and `zizmor` on workflow changes (Renovate edits action pins, so the workflows themselves need validation), and `dependency-review.yaml` runs GitHub's dependency review on `package.json` / `yarn.lock` changes. Actions are pinned to commit SHAs; Renovate maintains the pins via `pinDigests`.
 
+`prometheus-rules.yaml` runs on PRs touching `k3s/infrastructure/configs/monitoring/**`: it installs a pinned Prometheus release (`PROMETHEUS_VERSION`, sha256 verified against the release's `sha256sums.txt`) and runs `k3s/infrastructure/configs/monitoring/tests/run-promtool-tests.sh` — `promtool check rules` on every `prometheusrule-*.yaml` (`.spec` extracted with yq) plus `promtool test rules` on every `tests/*.test.yaml`.
+
 `.pre-commit-config.yaml` mirrors the yamllint rules at commit time so the same indentation / duplicate-key / trailing-space checks fire before push.
 
 **.yamllint.yaml** disables `line-length`, `document-start`, `truthy`, `octal-values` (K8s/Helm YAML frequently trips them by design). Indentation (2 spaces, consistent) and `key-duplicates` are the headline rules. `*.sops.yaml` is excluded everywhere (base64 padding, intentional trailing whitespace).

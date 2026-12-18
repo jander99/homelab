@@ -1,0 +1,47 @@
+name: Prometheus Rules
+
+on:
+  pull_request:
+    paths:
+      - "k3s/infrastructure/configs/monitoring/**"
+      - ".github/workflows/prometheus-rules.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # renovate: datasource=github-releases depName=prometheus/prometheus versioning=semver
+  PROMETHEUS_VERSION: "3.17.0"
+
+jobs:
+  promtool:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # Official release tarball, checksum verified against the release's
+      # sha256sums.txt before anything is extracted or executed.
+      - name: Install promtool
+        run: |
+          set -euo pipefail
+          archive="prometheus-${PROMETHEUS_VERSION}.linux-amd64"
+          base="https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}"
+          curl -fsSL -o "/tmp/${archive}.tar.gz" "${base}/${archive}.tar.gz"
+          curl -fsSL -o /tmp/sha256sums.txt "${base}/sha256sums.txt"
+          (cd /tmp && grep " ${archive}.tar.gz\$" sha256sums.txt | sha256sum -c -)
+          tar -xzf "/tmp/${archive}.tar.gz" -C /tmp
+          mkdir -p "$HOME/.local/bin"
+          install -m 0755 "/tmp/${archive}/promtool" "$HOME/.local/bin/promtool"
+          echo "$HOME/.local/bin" >>"$GITHUB_PATH"
+
+      # Extracts .spec from every prometheusrule-*.yaml, runs
+      # `promtool check rules` on each and `promtool test rules` on every
+      # tests/*.test.yaml.
+      - name: Check and test the rules
+        run: |
+          promtool --version
+          k3s/infrastructure/configs/monitoring/tests/run-promtool-tests.sh
