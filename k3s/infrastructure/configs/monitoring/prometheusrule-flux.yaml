@@ -16,9 +16,12 @@ spec:
           # with rollback remediation the HelmRelease stays Ready=False with
           # reason=RollbackSucceeded until the next successful reconcile, so
           # this fires on the failure even when the rollback itself worked.
-          # `Progressing` is excluded: an upgrade in progress is also
-          # Ready=False but is not a failure (the HelmRelease timeout flips it
-          # to UpgradeFailed if it really is stuck).
+          # Excluded here, each covered elsewhere:
+          # - `Progressing`: an upgrade in progress is not a failure; if it
+          #   never ends FluxResourceStuckProgressing fires.
+          # - `DependencyNotReady`: a dependent waiting on a failed root. The
+          #   root raises its own critical alert, so the dependent would only
+          #   duplicate it. This needs no Alertmanager inhibit rule.
           #
           # suspended!="true", not suspended="false": kube-state-metrics
           # skips a label whose path resolves to nil, and spec.suspend is
@@ -28,7 +31,7 @@ spec:
           # fire. A negative matcher also matches an absent label.
           expr: |
             max by (customresource_kind, exported_namespace, name, reason) (
-              gotk_resource_info{ready="False", suspended!="true", reason!~"Progressing"}
+              gotk_resource_info{ready="False", suspended!="true", reason!~"Progressing|DependencyNotReady"}
             ) == 1
           for: 10m
           labels:
@@ -36,6 +39,44 @@ spec:
           annotations:
             summary: "Flux {{ $labels.customresource_kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} reconciliation failed"
             description: "Flux resource has been in a failed Ready state ({{ $labels.reason }}) for more than 10 minutes."
+        - alert: FluxReconciliationUnknown
+          # Ready=Unknown, or no Ready condition at all (status not yet
+          # written, controller never picked the object up). `ready!~"True|False"`
+          # matches both because KSM drops a label whose path is nil, and a
+          # negative regex matches an absent label. for: 20m is deliberately
+          # longer than the 10m of the False case: Unknown is the normal
+          # transient state while a reconcile runs (reason Progressing, excluded
+          # here and handled by FluxResourceStuckProgressing).
+          expr: |
+            max by (customresource_kind, exported_namespace, name, reason) (
+              gotk_resource_info{ready!~"True|False", suspended!="true", reason!~"Progressing|DependencyNotReady"}
+            ) == 1
+          for: 20m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Flux {{ $labels.customresource_kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} Ready state unknown"
+            description: "Flux resource has had no definite Ready condition (Unknown or missing) for more than 20 minutes."
+        - alert: FluxResourceStuckProgressing
+          # Bounds the `Progressing` exclusion above. 30m = 3x the 10m
+          # Kustomization `timeout` (apps, infra-controllers) and past the
+          # 20m infra-configs timeout, so a single slow-but-healthy wait never
+          # trips it. HelmReleases here use upgrade remediation retries: 3, and
+          # each failed attempt ends in Ready=False (UpgradeFailed), not
+          # Progressing, so a release that is merely retrying shows up in
+          # FluxReconciliationFailed; this alert catches only a resource that
+          # keeps reporting Progressing past every timeout (hung controller,
+          # wait that never resolves).
+          expr: |
+            max by (customresource_kind, exported_namespace, name) (
+              gotk_resource_info{ready!="True", suspended!="true", reason="Progressing"}
+            ) == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Flux {{ $labels.customresource_kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} stuck Progressing"
+            description: "Flux resource has reported Progressing for more than 30 minutes, longer than the reconcile timeouts."
         - alert: FluxResourceMetricsAbsent
           # FluxReconciliationFailed reads gotk_resource_info, which only the
           # kube-state-metrics custom-resource-state config produces (Flux 2.x

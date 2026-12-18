@@ -78,3 +78,78 @@ tests:
       - eval_time: 20m
         alertname: FluxResourceMetricsAbsent
         exp_alerts: []
+  # Unknown / missing Ready, long Progressing, dependents, suspended.
+  - interval: 1m
+    name: unknown-progressing-dependency
+    input_series:
+      # Ready=Unknown with a non-Progressing reason.
+      - series: 'gotk_resource_info{customresource_kind="HelmRelease",exported_namespace="media",name="radarr",ready="Unknown",reason="ArtifactFailed"}'
+        values: '1x45'
+      # No Ready condition at all: ready and reason labels absent.
+      - series: 'gotk_resource_info{customresource_kind="Kustomization",exported_namespace="flux-system",name="new"}'
+        values: '1x45'
+      # Suspended and Unknown: silent.
+      - series: 'gotk_resource_info{customresource_kind="Kustomization",exported_namespace="flux-system",name="paused",ready="Unknown",reason="ArtifactFailed",suspended="true"}'
+        values: '1x45'
+      # Progressing for the whole window.
+      - series: 'gotk_resource_info{customresource_kind="HelmRelease",exported_namespace="monitoring",name="loki",ready="Unknown",reason="Progressing"}'
+        values: '1x45'
+      # Short Progressing (ends at 10m): never reaches 30m.
+      - series: 'gotk_resource_info{customresource_kind="HelmRelease",exported_namespace="monitoring",name="alloy",ready="Unknown",reason="Progressing"}'
+        values: '1x10'
+      # Root fails; dependent waits on it.
+      - series: 'gotk_resource_info{customresource_kind="Kustomization",exported_namespace="flux-system",name="infra-controllers",ready="False",reason="HealthCheckFailed"}'
+        values: '1x45'
+      - series: 'gotk_resource_info{customresource_kind="Kustomization",exported_namespace="flux-system",name="infra-configs",ready="False",reason="DependencyNotReady"}'
+        values: '1x45'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: FluxReconciliationUnknown
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: FluxReconciliationUnknown
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              customresource_kind: HelmRelease
+              exported_namespace: media
+              name: radarr
+              reason: ArtifactFailed
+            exp_annotations:
+              summary: "Flux HelmRelease media/radarr Ready state unknown"
+              description: "Flux resource has had no definite Ready condition (Unknown or missing) for more than 20 minutes."
+          - exp_labels:
+              severity: warning
+              customresource_kind: Kustomization
+              exported_namespace: flux-system
+              name: new
+            exp_annotations:
+              summary: "Flux Kustomization flux-system/new Ready state unknown"
+              description: "Flux resource has had no definite Ready condition (Unknown or missing) for more than 20 minutes."
+      - eval_time: 25m
+        alertname: FluxResourceStuckProgressing
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: FluxResourceStuckProgressing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              customresource_kind: HelmRelease
+              exported_namespace: monitoring
+              name: loki
+            exp_annotations:
+              summary: "Flux HelmRelease monitoring/loki stuck Progressing"
+              description: "Flux resource has reported Progressing for more than 30 minutes, longer than the reconcile timeouts."
+      # Root alerts critical; the DependencyNotReady dependent does not.
+      - eval_time: 40m
+        alertname: FluxReconciliationFailed
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              customresource_kind: Kustomization
+              exported_namespace: flux-system
+              name: infra-controllers
+              reason: HealthCheckFailed
+            exp_annotations:
+              summary: "Flux Kustomization flux-system/infra-controllers reconciliation failed"
+              description: "Flux resource has been in a failed Ready state (HealthCheckFailed) for more than 10 minutes."
