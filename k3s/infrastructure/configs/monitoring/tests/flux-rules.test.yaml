@@ -51,3 +51,30 @@ tests:
             exp_annotations:
               summary: "Flux Kustomization flux-system/apps reconciliation failed"
               description: "Flux resource has been in a failed Ready state (HealthCheckFailed) for more than 10 minutes."
+  # FluxResourceMetricsAbsent: fires only when no gotk_resource_info series
+  # exists at all, and stays silent once one is present.
+  - interval: 1m
+    name: absent-metrics
+    input_series: []
+    alert_rule_test:
+      # Pending before `for: 15m`.
+      - eval_time: 10m
+        alertname: FluxResourceMetricsAbsent
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: FluxResourceMetricsAbsent
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "No Flux resource state metrics (gotk_resource_info)"
+              description: "The kube-state-metrics custom-resource-state config for Flux is not producing metrics, so FluxReconciliationFailed cannot fire. Check the customResourceState config in k3s/infrastructure/configs/monitoring/helmrelease.yaml and kube-state-metrics logs."
+  - interval: 1m
+    name: absent-metrics-present
+    input_series:
+      - series: 'gotk_resource_info{customresource_kind="Kustomization",exported_namespace="flux-system",name="apps",ready="True",reason="ReconciliationSucceeded"}'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: FluxResourceMetricsAbsent
+        exp_alerts: []

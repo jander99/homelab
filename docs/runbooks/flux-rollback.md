@@ -18,10 +18,11 @@ so a failed upgrade is rolled back to the last good release.
 ## 1. Freeze the bad revision
 
 Suspend dependents first (reverse dependency order), otherwise a parent
-Kustomization keeps re-applying the broken child:
+Kustomization keeps re-applying the broken child. `kopiur-policies` depends on
+`infra-configs`, so it is suspended too and resumed last (step 3):
 
 ```bash
-flux suspend ks apps infra-configs infra-controllers -n flux-system
+flux suspend ks kopiur-policies apps infra-configs infra-controllers -n flux-system
 ```
 
 ## 2. Revert the merge commit through a PR
@@ -41,14 +42,31 @@ Let CI run and merge the PR normally.
 
 ## 3. Resume
 
-Resume in dependency order; `flux resume ks` waits for the apply to finish:
+Before resuming, make Flux fetch the revert merge commit. Otherwise the
+GitRepository still points at the bad commit and resuming re-applies it.
 
 ```bash
-flux resume ks platform infra-controllers infra-configs apps -n flux-system
-flux get ks -A
+git fetch origin master
+MERGE=$(git rev-parse origin/master)     # the revert merge commit
+flux reconcile source git flux-system -n flux-system
+flux get sources git flux-system -n flux-system
 ```
 
-`kopiur-policies` (a separate Kustomization) can be resumed after `infra-configs`.
+Confirm the REVISION column ends with `$MERGE` (it has the form
+`master@sha1:<sha>`). If it does not match, stop and wait; do not resume.
+
+```bash
+flux get sources git flux-system -n flux-system | grep -q "$MERGE" \
+  && echo "source at revert commit" || echo "MISMATCH: do not resume"
+```
+
+Then resume in dependency order; `flux resume ks` waits for the apply to finish.
+`kopiur-policies` goes last because it depends on `infra-configs`:
+
+```bash
+flux resume ks platform infra-controllers infra-configs apps kopiur-policies -n flux-system
+flux get ks -A
+```
 
 ## 4. Recover a HelmRelease stuck in a failed state
 

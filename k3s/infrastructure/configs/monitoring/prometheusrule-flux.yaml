@@ -36,6 +36,20 @@ spec:
           annotations:
             summary: "Flux {{ $labels.customresource_kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} reconciliation failed"
             description: "Flux resource has been in a failed Ready state ({{ $labels.reason }}) for more than 10 minutes."
+        - alert: FluxResourceMetricsAbsent
+          # FluxReconciliationFailed reads gotk_resource_info, which only the
+          # kube-state-metrics custom-resource-state config produces (Flux 2.x
+          # no longer exports the Ready condition). If that series disappears
+          # (KSM config broken, RBAC missing, KSM down) the failure alert
+          # silently cannot fire, so this alert makes the gap visible.
+          expr: |
+            absent(gotk_resource_info)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "No Flux resource state metrics (gotk_resource_info)"
+            description: "The kube-state-metrics custom-resource-state config for Flux is not producing metrics, so FluxReconciliationFailed cannot fire. Check the customResourceState config in k3s/infrastructure/configs/monitoring/helmrelease.yaml and kube-state-metrics logs."
         - alert: FluxReconciliationStale
           # gotk_reconcile_duration_seconds_count is a controller metric and is
           # still exported (unlike gotk_reconcile_condition). Only
