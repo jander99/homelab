@@ -1,7 +1,7 @@
 # claude-mem central worker (worker runtime, not server-beta).
 # Upstream ships no image for this runtime; see docs/claude-mem-shared-memory.md.
 FROM oven/bun:1.3.12-debian AS bun
-FROM ghcr.io/astral-sh/uv:0.13.17 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
 # Build on the full image: some tree-sitter grammars compile with node-gyp.
 FROM node:22-trixie AS build
