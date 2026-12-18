@@ -48,6 +48,10 @@ k3s/
 - **Do not hardcode a speculative storage vendor into new planning docs unless the repo actually adopts one.**
 - **Do not run `ansible-playbook` commands from `BOOTSTRAP.md`** without verifying nodes are provisioned.
 - **Do not add namespaces inside `k3s/infrastructure/configs/`** — namespaces belong in `k3s/platform/namespaces/` (established pattern; all existing namespaces follow this).
+## ROLLBACK
+- **Upgrade failures roll back per HelmRelease**: the Flux Kustomizations patch `upgrade.remediation` (`retries: 3`, `strategy: rollback`, `remediateLastFailure: true`) onto every HelmRelease, and run `wait: true`, so a broken upgrade keeps the Kustomization not-ready instead of letting dependents apply.
+- **Procedure**: `docs/runbooks/flux-rollback.md` (suspend → revert PR → resume → recover a stuck HelmRelease).
+- **Alerting**: `FluxReconciliationFailed` in `k3s/infrastructure/configs/monitoring/prometheusrule-flux.yaml` reads `gotk_resource_info` from kube-state-metrics custom resource state (Flux 2.x removed `gotk_reconcile_condition`).
 ## NOTES
 - `BOOTSTRAP.md` is the authoritative guide for standing up the cluster when ready.
 - `k3s.md` contains the concrete repo blueprint, Flux kustomization graph, and Nx/CDK8s workflow.

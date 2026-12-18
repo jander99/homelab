@@ -23,6 +23,27 @@ spec:
   dependsOn:
     - name: platform
       namespace: flux-system
+  # Uniform failure policy for every HelmRelease in this layer (#570): on a
+  # failed upgrade retry 3 times, rolling back to the last good release
+  # between attempts and after the final failure. Applied as a patch so new
+  # HelmReleases (e.g. added by Renovate) inherit it. Only `upgrade` is
+  # patched: `install.remediation` retries perform an UNINSTALL between
+  # attempts, which is wrong for the controllers (see flux2/helmrelease.yaml).
+  # See docs/runbooks/flux-rollback.md.
+  patches:
+    - patch: |
+        apiVersion: helm.toolkit.fluxcd.io/v2
+        kind: HelmRelease
+        metadata:
+          name: ignored
+        spec:
+          upgrade:
+            remediation:
+              retries: 3
+              strategy: rollback
+              remediateLastFailure: true
+      target:
+        kind: HelmRelease
   decryption:
     provider: sops
     secretRef:

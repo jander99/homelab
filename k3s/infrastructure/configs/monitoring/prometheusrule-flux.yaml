@@ -11,17 +11,29 @@ spec:
     - name: flux.rules
       rules:
         - alert: FluxReconciliationFailed
+          # Ready=False on any Flux resource collected by kube-state-metrics
+          # (Kustomization, HelmRelease, sources). After a failed Helm upgrade
+          # with rollback remediation the HelmRelease stays Ready=False with
+          # reason=RollbackSucceeded until the next successful reconcile, so
+          # this fires on the failure even when the rollback itself worked.
+          # `Progressing` is excluded: an upgrade in progress is also
+          # Ready=False but is not a failure (the HelmRelease timeout flips it
+          # to UpgradeFailed if it really is stuck).
           expr: |
-            max by (namespace, name, kind) (
-              gotk_reconcile_condition{type="Ready",status="False"}
+            max by (customresource_kind, exported_namespace, name, reason) (
+              gotk_resource_info{ready="False", suspended="false", reason!~"Progressing"}
             ) == 1
           for: 10m
           labels:
             severity: critical
           annotations:
-            summary: "Flux {{ $labels.kind }} {{ $labels.namespace }}/{{ $labels.name }} reconciliation failed"
-            description: "Flux resource has been in a failed Ready state for more than 10 minutes."
+            summary: "Flux {{ $labels.customresource_kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} reconciliation failed"
+            description: "Flux resource has been in a failed Ready state ({{ $labels.reason }}) for more than 10 minutes."
         - alert: FluxReconciliationStale
+          # gotk_reconcile_duration_seconds_count is a controller metric and is
+          # still exported (unlike gotk_reconcile_condition). Only
+          # Kustomizations are checked: HelmReleases reconcile every 1h by
+          # design and would false-positive on a 30m window.
           expr: |
             increase(gotk_reconcile_duration_seconds_count{kind="Kustomization"}[30m]) == 0
           for: 5m
