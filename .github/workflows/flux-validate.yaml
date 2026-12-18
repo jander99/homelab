@@ -38,6 +38,9 @@ env:
   # Pinned instead of kubeconform's "master" default so a schema change
   # upstream cannot break CI without a change in this repo.
   KUBERNETES_VERSION: "1.37.3"
+  # API groups allowed to have no schema in kubeconform (comma-separated).
+  # Anything else that is skipped for a missing schema fails the job.
+  KUBECONFORM_MISSING_SCHEMA_GROUPS: "kopiur.home-operations.com"
 
 jobs:
   flux-validate:
@@ -162,7 +165,9 @@ jobs:
         # Missing-schema policy: a CRD that is not published in the catalog
         # (today: kopiur.home-operations.com SnapshotPolicy/SnapshotSchedule/
         # ClusterRepository) is REPORTED in the step summary, not silently
-        # ignored, and does not fail the job. -ignore-missing-schemas is only
+        # ignored, and does not fail the job as long as its API group is in
+        # KUBECONFORM_MISSING_SCHEMA_GROUPS; a missing schema in any other
+        # group (including built-in kinds) fails the job. -ignore-missing-schemas is only
         # acceptable because the JSON report is parsed in the summary step and
         # every skipped kind is listed. It never hides a real problem:
         # kubeconform still exits non-zero on invalid manifests, and a schema
@@ -178,6 +183,25 @@ jobs:
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
             /tmp/rendered.yaml > /tmp/kubeconform.json
+
+          # Guard: -ignore-missing-schemas must only cover the API groups
+          # listed in KUBECONFORM_MISSING_SCHEMA_GROUPS. A skipped built-in
+          # kind (e.g. KUBERNETES_VERSION bumped to one with no published
+          # schemas) or a new CRD group without a catalog schema fails the
+          # job instead of passing with nothing validated.
+          unexpected=$(jq -r --arg allowed "$KUBECONFORM_MISSING_SCHEMA_GROUPS" '
+            ($allowed | split(",")) as $ok
+            | [.resources[] | select(.status == "statusSkipped")
+                | (if (.version | contains("/")) then (.version | split("/")[0]) else "core" end) as $group
+                | select($ok | index($group) | not)
+                | "\($group) \(.version) \(.kind)"]
+            | unique[]
+          ' /tmp/kubeconform.json)
+          if [ -n "$unexpected" ]; then
+            echo "::error::kubeconform found no schema for kinds outside KUBECONFORM_MISSING_SCHEMA_GROUPS:"
+            echo "$unexpected"
+            exit 1
+          fi
 
       - name: Write step summary
         if: always()
