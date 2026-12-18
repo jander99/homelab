@@ -12,6 +12,10 @@ kind: Kustomization
 metadata:
   name: infra-configs
   namespace: flux-system
+# WARNING: do not add spec.patches here. k3s/clusters/homelab/kustomization.yaml
+# sets spec.patches on this Kustomization (central HelmRelease remediation
+# policy) with a merge patch that REPLACES the whole list, so anything added
+# here is silently dropped. Add patches to that central list instead.
 spec:
   interval: 10m
   retryInterval: 2m
