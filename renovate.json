@@ -41,9 +41,12 @@
       ]
     },
     {
-      "description": "Python tool pins annotated with '# renovate:' in the ansible-lint workflow",
+      "description": "Tool pins annotated with '# renovate:' in workflow env blocks (ansible-lint Python tools, Prometheus in prometheus-rules)",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.github/workflows/ansible-lint\\.yaml$/"],
+      "managerFilePatterns": [
+        "/^\\.github/workflows/ansible-lint\\.yaml$/",
+        "/^\\.github/workflows/prometheus-rules\\.yaml$/"
+      ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\\n\\s*\\w+: \"(?<currentValue>[^\"]+)\""
       ]
