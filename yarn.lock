@@ -714,13 +714,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cdk8s-cli@npm:2.207.92":
-  version: 2.207.92
-  resolution: "cdk8s-cli@npm:2.207.92"
+"cdk8s-cli@npm:2.207.93":
+  version: 2.207.93
+  resolution: "cdk8s-cli@npm:2.207.93"
   dependencies:
     "@types/node": "npm:^16"
     ajv: "npm:^8.20.0"
-    cdk8s: "npm:^2.70.130"
+    cdk8s: "npm:^2.70.131"
     cdk8s-plus-33: "npm:^2.5.63"
     codemaker: "npm:^1.143.0"
     colors: "npm:1.4.0"
@@ -737,7 +737,7 @@ __metadata:
     yargs: "npm:^15"
   bin:
     cdk8s: bin/cdk8s
-  checksum: 10c0/a05f3569bada4f35848995bd22771145de4da6a4623025a819ac2087a6e3320c3906cde7e76f9134e31f94b63896cc0d445bc04f47625c413b62e0c0220abe66
+  checksum: 10c0/dd5fcda3a34e918cdfef73401c0d5aa2960fb7add03fc164550e3a8fb3e3d3f367e39f4af5b7831e5c1b2532906112a667e88519952b1a251d2959588653af7d
   languageName: node
   linkType: hard
 
@@ -766,16 +766,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cdk8s@npm:^2.70.130":
-  version: 2.70.130
-  resolution: "cdk8s@npm:2.70.130"
+"cdk8s@npm:^2.70.131":
+  version: 2.70.137
+  resolution: "cdk8s@npm:2.70.137"
   dependencies:
-    fast-json-patch: "npm:^3.1.2"
+    fast-json-patch: "npm:^3.2.0"
     follow-redirects: "npm:^1.16.3"
     yaml: "npm:2.9.1"
   peerDependencies:
     constructs: ^10
-  checksum: 10c0/cfb28005688e0037f396661e7c1c8e171efcb96a718651d46f4909fff5dd56f23d0feac195e2b223842beb748e73633e866629e6e884f6bb24e9b0ece7382fb4
+  checksum: 10c0/2e58c9677a905fe8deb0960f9361fadfbd9622d3ee805fe1be3a1695538afa54d81b4a4c8857e310aba8104097b8c1d459a4af0ae1ece8a86bde5a27b1a2f914
   languageName: node
   linkType: hard
 
@@ -785,7 +785,7 @@ __metadata:
   dependencies:
     "@types/node": "npm:26.6.12"
     cdk8s: "npm:2.70.59"
-    cdk8s-cli: "npm:2.207.92"
+    cdk8s-cli: "npm:2.207.93"
     constructs: "npm:10.8.1"
     ts-node: "npm:10.9.2"
     typescript: "npm:7.0.2"
@@ -1187,10 +1187,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fast-json-patch@npm:^3.1.2":
-  version: 3.1.2
-  resolution: "fast-json-patch@npm:3.1.2"
-  checksum: 10c0/502afeb726d7e5993b725641691a1929acac4177cfcba32571801d8ac7f6a8062564e6a7153f8726261a3b4c7bc3ef951652a7ec54d6299224c65e661e100b77
+"fast-json-patch@npm:^3.2.0":
+  version: 3.2.0
+  resolution: "fast-json-patch@npm:3.2.0"
+  checksum: 10c0/8e2273e13baa9e502d675542bf399e802216875f053dfac4839252f019361beb46bb3e03cc8ce5858a5c60fbe0a12f0360757d105f3e5865a5d41af47fb8e69b
   languageName: node
   linkType: hard
 
