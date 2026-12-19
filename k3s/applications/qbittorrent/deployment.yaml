@@ -65,10 +65,12 @@ spec:
               mountPath: /config
             - name: qbittorrent-config-seed
               mountPath: /seed
-      containers:
         - name: gluetun
           image: qmcgaw/gluetun:v3.41.3
           imagePullPolicy: IfNotPresent
+          # Native sidecar: qbittorrent and the other containers start only after the
+          # tunnel is healthy (startupProbe), avoiding qBittorrent starting dead (#621).
+          restartPolicy: Always
           securityContext:
             capabilities:
               add:
@@ -122,6 +124,12 @@ spec:
               mountPath: /gluetun
             - name: tun-device
               mountPath: /dev/net/tun
+          startupProbe:
+            httpGet:
+              path: /
+              port: 9999
+            periodSeconds: 5
+            failureThreshold: 60
           livenessProbe:
             httpGet:
               path: /
@@ -143,6 +151,7 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
+      containers:
         - name: qbittorrent
           image: lscr.io/linuxserver/qbittorrent:5.3.1
           imagePullPolicy: IfNotPresent
@@ -189,6 +198,52 @@ spec:
             limits:
               cpu: 2000m
               memory: 3Gi
+        - name: dht-watchdog
+          image: busybox:1.38
+          imagePullPolicy: IfNotPresent
+          # qBittorrent does not recover its DHT/tracker sockets when the tunnel was
+          # not ready at start or is recreated later, even though the tunnel works
+          # (#480, #621). Restart it when DHT stays at 0 while the VPN reports running.
+          # app/shutdown stops the process; s6 in the linuxserver image relaunches it
+          # without restarting the pod (gluetun keeps its server).
+          command:
+            - sh
+            - -c
+            - |
+              QBT=http://127.0.0.1:8080
+              GLUETUN=http://127.0.0.1:8000
+              zero=0
+              while true; do
+                sleep "$INTERVAL"
+                vpn=$(wget -qO- -T 5 "$GLUETUN/v1/vpn/status" 2>/dev/null)
+                info=$(wget -qO- -T 5 "$QBT/api/v2/transfer/info" 2>/dev/null)
+                case "$vpn" in *'"running"'*) ;; *) zero=0; continue ;; esac
+                if [ -z "$info" ]; then zero=0; continue; fi
+                case "$info" in
+                  *'"dht_nodes":0,'*) zero=$((zero + 1)) ;;
+                  *) zero=0 ;;
+                esac
+                if [ "$zero" -ge "$THRESHOLD" ]; then
+                  echo "dht_nodes=0 for $zero checks with VPN running; restarting qBittorrent"
+                  wget -qO- -T 5 --post-data="" "$QBT/api/v2/app/shutdown" >/dev/null 2>&1
+                  zero=0
+                  sleep "$COOLDOWN"
+                fi
+              done
+          env:
+            - name: INTERVAL
+              value: "60"
+            - name: THRESHOLD
+              value: "5"
+            - name: COOLDOWN
+              value: "600"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 8Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
         - name: qbt-exporter
           image: ghcr.io/esanchezm/prometheus-qbittorrent-exporter:v1.8.0
           imagePullPolicy: IfNotPresent

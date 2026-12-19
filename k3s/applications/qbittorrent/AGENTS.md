@@ -7,7 +7,8 @@ Transmission deployment.
 
 ```
 qbittorrent namespace
-├── gluetun          (VPN sidecar — NordVPN WireGuard)
+├── gluetun          (native sidecar init container — NordVPN WireGuard; startupProbe gates the other containers)
+├── dht-watchdog     (restarts qBittorrent if DHT stays 0 while the VPN is up, #621)
 ├── qbittorrent      (lscr.io/linuxserver/qbittorrent:5.0.4)
 ├── qbt-exporter     (ghcr.io/esanchezm/prometheus-qbittorrent-exporter:latest)
 └── gluetun-exporter (ghcr.io/crstian19/gluetun-exporter:0.1.1)
