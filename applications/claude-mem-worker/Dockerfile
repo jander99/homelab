@@ -7,7 +7,7 @@ FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 FROM node:26-trixie AS build
 
 # renovate: datasource=npm depName=claude-mem versioning=semver
-ARG CLAUDE_MEM_VERSION=17.13.0
+ARG CLAUDE_MEM_VERSION=17.14.1
 
 # The published npm package carries the built worker under plugin/.
 RUN mkdir -p /tmp/pkg /opt/claude-mem \
