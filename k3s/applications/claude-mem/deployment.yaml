@@ -55,6 +55,12 @@ spec:
             # "on" sends no reasoning field; "off" sends one SubQ may reject.
             - name: CLAUDE_MEM_OPENAI_COMPAT_REASONING
               value: "on"
+            # Batch tool events per LLM call (default 1) and inject prompt-matching
+            # memories. The settings API silently ignores both keys, so pin by env.
+            - name: CLAUDE_MEM_OPENAI_COMPAT_OBSERVATION_BATCH_SIZE
+              value: "4"
+            - name: CLAUDE_MEM_SEMANTIC_INJECT
+              value: "true"
             - name: CLAUDE_MEM_QUOTA_FALLBACK_PROVIDER
               value: "off"
           envFrom:
