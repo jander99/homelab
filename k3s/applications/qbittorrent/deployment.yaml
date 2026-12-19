@@ -96,6 +96,11 @@ spec:
               value: "United States"
             - name: SERVER_CATEGORIES
               value: "P2P"
+            # Pinned: a random P2P-tagged WireGuard server is not guaranteed to pass
+            # BitTorrent (#480). us12594 verified 2026-12-19: DHT ping replies, 147 nodes.
+            # If DHT drops to 0, re-test servers and update this value.
+            - name: SERVER_HOSTNAMES
+              value: "us12594.nordvpn.com"
             - name: HEALTH_SERVER_ADDRESS
               value: "0.0.0.0:9999"
             - name: HTTP_CONTROL_SERVER_ADDRESS
