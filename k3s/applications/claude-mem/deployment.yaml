@@ -31,7 +31,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: worker
-          image: ghcr.io/jander99/claude-mem-worker:17.13.0
+          image: ghcr.io/jander99/claude-mem-worker:17.14.1
           ports:
             - name: http
               containerPort: 37700
@@ -94,7 +94,7 @@ spec:
               memory: 3Gi
         # Serves memory-ui: see ui-proxy.mjs.
         - name: ui-proxy
-          image: ghcr.io/jander99/claude-mem-worker:17.13.0
+          image: ghcr.io/jander99/claude-mem-worker:17.14.1
           command: ["node", "/proxy/ui-proxy.mjs"]
           ports:
             - name: ui
