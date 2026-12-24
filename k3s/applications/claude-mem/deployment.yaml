@@ -63,6 +63,10 @@ spec:
               value: "true"
             - name: CLAUDE_MEM_QUOTA_FALLBACK_PROVIDER
               value: "off"
+            # Purge raw tool input/output older than this at worker start.
+            # Observations are kept. Default 0 keeps everything.
+            - name: CLAUDE_MEM_TOOL_USES_RETENTION_DAYS
+              value: "30"
           envFrom:
             - secretRef:
                 name: claude-mem
