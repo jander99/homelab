@@ -9,17 +9,17 @@ Transmission deployment.
 qbittorrent namespace
 ├── gluetun          (native sidecar init container — NordVPN WireGuard; startupProbe gates the other containers)
 ├── dht-watchdog     (restarts qBittorrent if DHT stays 0 while the VPN is up, #621)
-├── qbittorrent      (lscr.io/linuxserver/qbittorrent:5.0.4)
-├── qbt-exporter     (ghcr.io/esanchezm/prometheus-qbittorrent-exporter:latest)
-└── gluetun-exporter (ghcr.io/crstian19/gluetun-exporter:0.1.1)
+├── qbittorrent      (lscr.io/linuxserver/qbittorrent)
+├── qbt-exporter     (ghcr.io/esanchezm/prometheus-qbittorrent-exporter)
+└── gluetun-exporter (ghcr.io/crstian19/gluetun-exporter)
 ```
 
 ## Storage / Directory Layout
 
 | Mount | PVC | NAS path | Purpose |
 |-------|-----|----------|---------|
-| `/config` | qbittorrent-config (5Gi local-path) | node local | qBittorrent config DB |
-| `/gluetun` | gluetun-config (1Gi local-path) | node local | Gluetun config |
+| `/config` | qbittorrent-config (5Gi longhorn) | Longhorn | qBittorrent config DB |
+| `/gluetun` | gluetun-config (1Gi longhorn) | Longhorn | Gluetun config |
 | `/data` | qbittorrent-media (10Ti smb-media) | `//192.168.1.20/data` = NAS `/volume1/data` | All media + downloads |
 
 qBittorrent downloads go to `/data/torrents/`. The NAS directory layout:

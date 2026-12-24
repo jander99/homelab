@@ -1,16 +1,16 @@
 # DOCKER DIRECTORY
 
-**Generated:** 2026-05-05
+**Generated:** 2026-12-23
 
 ## OVERVIEW
 
-All Docker-based homelab services running on a Synology NAS with macvlan + bridge dual networking. 9 service groups; most stateful services have a paired Prometheus exporter. Physical LAN IPs are assigned to services that need to be addressable on the LAN (Prometheus, Pi-hole). All others use bridge-only networking.
+All Docker-based homelab services running on a Synology NAS with macvlan + bridge dual networking. 8 service groups; most stateful services have a paired Prometheus exporter. Physical LAN IPs are assigned to services that need to be addressable on the LAN (Prometheus, Pi-hole). All others use bridge-only networking.
 
 ## STRUCTURE
 
 ```
 docker/
-├── media/                          # media-compose.yml — 4 services + 3 exporters
+├── media/                          # media-compose.yml (4 services + 3 exporters), tdarr-compose.yml
 ├── prometheus/                     # prometheus-compose.yml + etc/ + snmp_exporter/ — see prometheus/AGENTS.md
 ├── grafana/                        # grafana-compose.yml
 ├── pihole/                         # pihole-compose.yml — Pi-hole + cloudflared + exporter
@@ -18,7 +18,6 @@ docker/
 ├── portainer/                      # portainer-compose.yml
 ├── watchtower/                     # watchtower-compose.yml
 ├── sense-exporter/                 # sense-exporter.yml  ← EXCEPTION: not *-compose.yml
-├── netgear-cm1000-exporter/        # cm1000-compose.yml
 └── scripts/                        # network-setup.sh + README.md
 ```
 
@@ -35,11 +34,11 @@ docker/
 | radarr | media-compose.yml | — | 172.20.0.16 | 7878 | 172.20.1.16 | 9708 |
 | sonarr | media-compose.yml | — | 172.20.0.17 | 8989 | 172.20.1.17 | 9709 |
 | prowlarr | media-compose.yml | — | 172.20.0.18 | 9696 | — | — |
+| tdarr | tdarr-compose.yml | — | 172.20.0.19 | 8265,8266 | — | — |
 | transmission | transmission-compose.yml | — | bridge_mode | 9091 | bridge_mode | 19091 |
 | portainer | portainer-compose.yml | — | bridge_mode | 8000,9000 | — | — |
 | watchtower | watchtower-compose.yml | — | bridge_mode | 8080 | — | — |
 | sense-exporter | sense-exporter.yml | — | bridge_mode | 9993 | — | — |
-| cm1000-exporter | cm1000-compose.yml | — | bridge_mode | 9527 | — | — |
 
 ## NETWORK MEMBERSHIP
 
@@ -58,7 +57,6 @@ Media stack IP pattern: service at 172.20.0.1X, exporter at 172.20.1.1X.
 |---------|-------|
 | watchtower | Metrics at `/v1/metrics`, requires `Authorization: Bearer <token>` — different from all others |
 | sense-exporter | Metrics path is `/` not `/metrics` |
-| cm1000-exporter | Metrics path is `/` not `/metrics`; polls modem at 192.168.100.1 |
 | prowlarr | Healthcheck disabled (commented out) — endpoint was unstable |
 | transmission | `cap_add: NET_ADMIN` + NordVPN; uses `links:` to reference openvpn container; LOCAL_NETWORK=192.168.1.0/24 |
 | portainer | Mounts `/var/run/docker.sock` — requires Docker socket access |

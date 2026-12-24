@@ -1,6 +1,6 @@
 # MEDIA DIRECTORY
 
-**Generated:** 2026-05-05
+**Generated:** 2026-12-23
 
 ## OVERVIEW
 
@@ -10,7 +10,8 @@ Consolidated media automation stack: NZBGet (Usenet), Radarr (movies), Sonarr (T
 
 ```
 media/
-└── media-compose.yml   # 4 services + 3 exporters (7 containers)
+├── media-compose.yml   # 4 services + 3 exporters (7 containers)
+└── tdarr-compose.yml   # Tdarr server, 172.20.0.19, ports 8265/8266; internal node and workers disabled
 ```
 
 No `.env.example` — required env vars are documented by comments inside `media-compose.yml`.

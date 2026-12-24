@@ -1,13 +1,13 @@
 # PROJECT KNOWLEDGE BASE
 
-**Updated:** 2026-06-07 · **Branch:** master
+**Updated:** 2026-12-23 · **Branch:** master
 
 ## OVERVIEW
 
 Single repo, two production stacks:
 
-- **Docker** — 9 services on a Synology NAS (macvlan networking): media automation, monitoring, networking, utilities. Operational; not migrating.
-- **K3s** — single-node testbed (192.168.1.128, SQLite datastore), managed by **Flux CD v2** rooted at `k3s/clusters/homelab/`. Target is 3-node HA on Dell Optiplexes (.40/.41/.42) with embedded etcd; hardware acquired, not yet provisioned.
+- **Docker** — 8 service groups on a Synology NAS (macvlan networking): media automation, monitoring, networking, utilities. Operational; not migrating.
+- **K3s** — single-node testbed (192.168.1.128, embedded etcd), managed by **Flux CD v2** rooted at `k3s/clusters/homelab/`. Target is 3-node HA on Dell Optiplexes (.40/.41/.42) with embedded etcd; hardware acquired, not yet provisioned.
 
 Flux-managed layers:
 
@@ -18,7 +18,7 @@ platform  →  infra-controllers  →  infra-configs  →  apps
 
 - **platform/namespaces/**: authentik, cert-manager, external-dns, flux-system, gatus, goldilocks, headlamp, kopiur-system, media, monitoring, pihole, portainer, qbittorrent, sabnzbd, sense-exporter, tailscale, tdarr, telemetry, unpoller, claude-mem
 - **infra-controllers/**: alloy, cert-manager, csi-driver-smb, dcgm-exporter, external-dns, flux2, goldilocks, kopiur, loki, longhorn, metallb, node-feature-discovery, nvidia-device-plugin, opentelemetry-collector, snapshot-controller, system-upgrade-controller, tailscale-operator, tempo
-- **infra-configs/**: authentik, cert-manager ClusterIssuers, coredns, kopiur + kopiur-policies (separate Kustomization, `dependsOn: infra-configs`), longhorn-storageclasses, metallb IPAddressPool/L2Advertisement, kube-prometheus-stack + Grafana datasources (`configs/monitoring/`), smb-storage, snapshot-storage, system-upgrade-controller Plan, tailscale (subnet-router `Connector`)
+- **infra-configs/**: authentik, cert-manager ClusterIssuers, coredns, gateway-api-crd, kopiur + kopiur-policies (separate Kustomization, `dependsOn: infra-configs`), longhorn-storageclasses, metallb IPAddressPool/L2Advertisement, kube-prometheus-stack + Grafana datasources (`configs/monitoring/`), smb-storage, snapshot-storage, system-upgrade-controller Plan, tailscale (subnet-router `Connector`)
 - **apps/**: authentik, gatus, headlamp, monitoring, pihole, portainer, prowlarr, qbittorrent, radarr, recyclarr, sabnzbd, sense-exporter, sonarr, tdarr, unpoller, claude-mem
 
 **k3s upgrades are in-cluster, not Ansible.** system-upgrade-controller applies `k3s/infrastructure/configs/system-upgrade-controller/plan.yaml`. Renovate bumps the Plan `version` (and the Ansible pin) in one PR; after merge the controller upgrades the node during the Sunday 04:00–05:00 UTC window. Ansible is for bootstrap only. Check with `kubectl get plans.upgrade.cattle.io -A`.
@@ -70,7 +70,7 @@ Renovate upgrade PRs also get an AI review (`jander99/ai-review-action`): the re
 **Docker** (`docker/AGENTS.md` for the full list):
 - Compose files named `<service>-compose.yml`, never `docker-compose.yml`. Exception: `docker/sense-exporter/sense-exporter.yml`.
 - External networks only; both `homelab_physical_network` (macvlan) and `homelab_bridge_network` (bridge) are referenced as `external:`. Run `docker/scripts/network-setup.sh` once on a fresh host.
-- LinuxServer.io containers: `PUID=1027`, `PGID=100`, `TZ=America/New_York`. Persistent data on `/volume1/data/<service>` and `/volume1/config/<service>`.
+- LinuxServer.io containers: `PUID=1027`, `PGID=100`, `TZ=America/New_York`. Persistent data on `/volume1/data/<service>` and `/volume1/docker/config/<service>`.
 - Secrets via `${VAR}` referencing `.env` (gitignored by `**/*.env`).
 
 **K3s** (`k3s/AGENTS.md` for the full list):
@@ -91,14 +91,12 @@ Renovate upgrade PRs also get an AI review (`jander99/ai-review-action`): the re
 
 ## VERIFICATION GOTCHAS (hard-earned)
 
-The repo's CI validates **structure**, not **semantics**. Recent failure mode:
-
-- `yamllint` and `flux-local diff` will pass on a syntactically valid Helm release that the running chart binary refuses to start. The OTel collector bring-up in #190-#196 took seven PRs because the actual config-schema validation lives inside the running `otelcol-k8s` binary at startup, and there was no CI step that exercised it. The chart preset, the k8s_cluster receiver's `distribution` default, the kubeletstats receiver's `node:` requirement, the `k8snode` (not `k8s_api`) detector name — all rejected by the binary, none of them caught by yamllint or kustomize build.
+CI validates **structure**, not **semantics**: a chart's own config schema is checked only when the running binary starts.
 
 Rules of thumb for any chart that ships its own config schema (OTel, Prometheus, Grafana dashboards, etc.):
 
 1. **Read the source at the exact git tag the chart uses**, not the README on `main`. README-on-main described a future detector rename that didn't exist in `v0.151.0` (the binary actually running).
-2. **Chart version ≠ image tag.** OTel chart `v0.155.0` ships `appVersion: 0.151.0`; pulling `:0.155.0` fails. Pin the image tag explicitly when the chart version and appVersion diverge.
+2. **Chart version ≠ image tag.** Pulling the chart version as an image tag can fail. Pin the image tag explicitly when the chart version and appVersion diverge.
 3. **Use the chart's presets as the default, not the fallback.** OTel's `presets.clusterMetrics` / `hostMetrics` / `kubeletMetrics` / `resourceDetection` exist precisely because hand-rolling the same config (ClusterRole, host mounts, leader election) is where bugs creep in. Extend the preset; don't duplicate it.
 4. **The right validation step that is missing today:** render the chart with `helm template`, then run the resulting ConfigMap through the real binary's `validate` command (`otelcol-k8s validate --config=...`). Add this as a CI step before adding another chart with custom config.
 
@@ -148,6 +146,6 @@ KUBECONFIG=~/.kube/k3s-testbed.yaml kubectl get hr,pods -A
 - **Testbed kubeconfig**: `~/.kube/k3s-testbed.yaml` (fetched by `bootstrap-k3s.yml`). The K3s API is reachable from the LAN.
 - **Grafana**: https://grafana.homelab.properties — credentials in BitWarden; SOPS secret at `k3s/infrastructure/configs/monitoring/grafana-secret.sops.yaml`.
 - **Tailscale DNS**: global nameservers are `192.168.1.2` (Docker Pi-hole, first) and `192.168.1.201` (K3s Pi-hole, `pihole-dns` LoadBalancer, backup) with *Override DNS servers* on. Tailscale does not guarantee nameserver order, so both Pi-holes must serve identical blocklists and local records; sync is manual today (#487). `pihole.homelab.properties` resolves to the Traefik ingress `192.168.1.200` (web UI only, not a DNS server). If the subnet router or both Pi-holes are down, tailnet devices lose DNS — turn Override off in the Tailscale admin DNS page to fall back.
-- **Watchtower metrics** require `Bearer` token auth at `/v1/metrics` (every other exporter uses plain `/metrics`). Sense and Netgear CM1000 exporters use `/` as the metrics path. Pi-hole DNS chain: pihole → `cloudflared:172.20.1.1:5053` (DoH to 1.1.1.1).
+- **Watchtower metrics** require `Bearer` token auth at `/v1/metrics` (every other exporter uses plain `/metrics`). The Sense exporter uses `/` as the metrics path. Pi-hole DNS chain: pihole → `cloudflared:172.20.1.1:5053` (DoH to 1.1.1.1).
 - **`.worktrees/`, `.sisyphus/`, `.omo/`, `.claude/`, `.agents/`** are local tooling state (gitignored) and not authoritative. Don't read project structure from there.
 - **Worktrees** go in `../homelab-<branch-suffix>` (siblings of the main repo, per the user-supplied session-start instructions). Use `git worktree list` to audit before starting new work.

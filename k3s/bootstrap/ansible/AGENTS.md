@@ -11,14 +11,17 @@ ansible/
 │   ├── hosts.yml                      # Target nodes (add cluster nodes here)
 │   └── group_vars/all.yml             # Shared vars: packages, UFW rules, kernel modules, k3s_version
 ├── playbooks/
-│   ├── provision-nodes.yml            # ✓ Runnable — common + k3s-prereqs roles
+│   ├── provision-nodes.yml            # ✓ Runnable — OS, bond, k3s prereqs, NVMe, GPU
+│   ├── upgrade-os.yml                 # OS package upgrades
 │   ├── bootstrap-k3s.yml              # ✓ Runnable — k3s-server role (single-node install)
 │   ├── bootstrap-flux.yml             # Flux CD first-time bootstrap; requires GITHUB_TOKEN
 │   └── site.yml                       # Full entrypoint: runs all phases sequentially
 └── roles/
     ├── common/                        # apt cache, packages, timezone, UFW, passwordless sudo
+    ├── network-bond/                  # 802.3ad bond via netplan; opt-in via network_bond.enabled
     ├── k3s-prereqs/                   # swap disable, kernel modules (br_netfilter, overlay), sysctl, open-iscsi (Longhorn)
     ├── nvme-storage/                  # NVMe → LVM VG + ext4 volumes (Longhorn, k3s DB) + bind mounts (etcd dir); opt-in via host_vars nvme_storage.enabled
+    ├── nvidia-gpu/                    # NVIDIA container toolkit; gpu_nodes group only
     ├── k3s-server/                    # K3s install, config, kubeconfig fetch, token persistence
     └── flux-bootstrap/                # Flux CLI, age key, sops-age Secret, GitHub bootstrap (first-time only)
 ```
@@ -56,7 +59,7 @@ ansible all -i inventory/hosts.yml -m ping
 ```
 
 ## NOTES
-- **K3s config written**: `flannel-backend: vxlan`, `secrets-encryption: true`, `write-kubeconfig-mode: 0644`.
+- **K3s config written**: `flannel-backend: vxlan`, `secrets-encryption: true`, `write-kubeconfig-mode: "0600"`.
 - `common` role asserts that required vars (packages list, UFW rules) are non-empty before proceeding.
 - `k3s-prereqs` loads `br_netfilter` and `overlay` kernel modules + sets net.bridge sysctl + installs/enables `open-iscsi` (required by the Longhorn CSI driver).
 - Testbed node (i7-4770k, 192.168.1.128) must be re-IP'd to 192.168.1.4x before joining the HA cluster.

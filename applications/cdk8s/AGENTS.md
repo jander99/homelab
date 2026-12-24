@@ -10,7 +10,7 @@ CDK8s TypeScript application for generating Kubernetes manifests. Currently a **
 
 | Component | Status |
 |-----------|--------|
-| Nx workspace | ✓ Initialized (`nx.json`, `package.json`, Yarn 4.14.1) |
+| Nx workspace | ✓ Initialized (`nx.json`, `package.json`, which pins the Yarn version) |
 | CDK8s project | ✓ Scaffolded (`cdk8s.yaml`, `project.json`, `tsconfig.json`) |
 | `synth` Nx target | ✓ Configured + cached |
 | `main.ts` | ✓ HelloChart stub (creates `hello-cdk8s` namespace only) |
