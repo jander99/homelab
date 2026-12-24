@@ -8,7 +8,7 @@ Prometheus monitoring stack: metrics collection, alerting, SNMP config, and Ngin
 prometheus/
 ├── prometheus-compose.yml   # Prometheus + Node Exporter services
 ├── etc/
-│   ├── prometheus.yml       # Scrape configs (10 jobs)
+│   ├── prometheus.yml       # Scrape configs
 │   └── alerts.yml           # Alerting rules (currently: InstanceDown only)
 ├── snmp_exporter/
 │   └── snmp.yml             # Auto-generated SNMP config for Synology
@@ -28,7 +28,6 @@ prometheus/
 |-----|--------|------|------|
 | watchtower | `watchtower:8080` | `/v1/metrics` | Bearer token |
 | sense | `sense-exporter:9993` | `/` | none |
-| cm1000 | `cm1000-exporter:9527` | `/` | none |
 | all others | `<container>:<port>` | `/metrics` | none |
 
 ## NETWORKING
@@ -38,7 +37,7 @@ prometheus/
 
 ## ANTI-PATTERNS
 - **Do not hand-edit `snmp.yml`** — auto-generated; file header says so.
-- **SNMP scrape job is commented out** in `prometheus-compose.yml` — do not uncomment without verifying SNMP exporter service is running.
+- **SNMP scrape job is commented out** in `etc/prometheus.yml` (and its service in `prometheus-compose.yml`) — do not uncomment without verifying SNMP exporter service is running.
 - **Do not add the physical-network IP** as a Prometheus scrape target — use bridge network names/IPs.
 
 ## NOTES

@@ -1,7 +1,5 @@
 # INFRASTRUCTURE DIRECTORY
 
-**Generated:** 2026-05-06
-
 ## OVERVIEW
 
 Flux-managed infrastructure layer split into two reconciliation stages:
@@ -10,17 +8,10 @@ Flux-managed infrastructure layer split into two reconciliation stages:
 
 ## STRUCTURE
 
-```
-infrastructure/
-├── controllers/
-│   ├── cert-manager/           # helmrelease.yaml, helmrepository.yaml, kustomization.yaml
-│   ├── metallb/                # helmrelease.yaml, helmrepository.yaml, kustomization.yaml
-│   ├── opentelemetry-collector/# helmrelease.yaml, helmrepository.yaml, kustomization.yaml
-│   └── tempo/                  # helmrelease.yaml, helmrepository.yaml, kustomization.yaml
-└── configs/
-    ├── cert-manager/   # cloudflare-token.sops.yaml, clusterissuer-{prod,staging}.yaml, kustomization.yaml
-    ├── metallb/        # ipaddresspool.yaml, l2advertisement.yaml, kustomization.yaml
-    └── monitoring/     # helmrelease.yaml, helmrepository.yaml, grafana-secret.sops.yaml, kustomization.yaml
+- `controllers/<name>/`: one chart per directory (`helmrelease.yaml`, `helmrepository.yaml`, `kustomization.yaml`), listed in `controllers/kustomization.yaml`.
+- `configs/<name>/`: resources that need those CRDs. Monitoring (kube-prometheus-stack, datasources, rules) is in `configs/monitoring/`.
+
+Chart versions are pinned in each HelmRelease and bumped by Renovate. The notes below cover only some of the charts.
 
 ## RECONCILIATION ORDER
 
@@ -29,7 +20,7 @@ Flux Kustomization `infra-configs` has `dependsOn: [infra-controllers]`. This gu
 ## WHAT'S DEPLOYED
 
 ### cert-manager
-- **Chart**: `jetstack/cert-manager` `>=1.14.0 <2.0.0` | namespace: `cert-manager`
+- **Chart**: `jetstack/cert-manager` | namespace: `cert-manager`
 - **CRDs**: `crds.enabled: true`, policy: `CreateReplace` on install and upgrade
 - **Issuers**: `letsencrypt-prod` and `letsencrypt-staging` ClusterIssuers (Cloudflare DNS-01 challenge)
 - **Secret**: `cloudflare-token.sops.yaml` — SOPS age-encrypted Cloudflare API token; Flux decrypts via `flux-system/sops-age` Secret in cluster
@@ -40,36 +31,36 @@ Flux Kustomization `infra-configs` has `dependsOn: [infra-controllers]`. This gu
 - **L2Advertisement**: defined in `configs/metallb/l2advertisement.yaml`
 
 ### kube-prometheus-stack
-- **Chart**: `prometheus-community/kube-prometheus-stack` `>=84.0.0 <85.0.0` (deployed: 84.5.0) | namespace: `monitoring`
+- **Chart**: `prometheus-community/kube-prometheus-stack` | namespace: `monitoring`
 - **Components**: Prometheus Operator, Prometheus, Alertmanager, Grafana, kube-state-metrics, node-exporter
 - **Ingresses**: grafana.homelab.properties, prometheus.homelab.properties, alertmanager.homelab.properties (all TLS via letsencrypt-prod)
-- **Storage**: Prometheus 20Gi PVC (local-path), Grafana 5Gi PVC (local-path), Alertmanager emptyDir
+- **Storage**: Prometheus 50Gi PVC (longhorn-nvme-local), Grafana 5Gi PVC (longhorn), Alertmanager 1Gi PVC (longhorn)
 - **Secret**: `grafana-secret.sops.yaml` — SOPS age-encrypted Grafana admin credentials (`admin-user` / `admin-password` keys)
 - **K3s scrapers disabled**: kubeScheduler, kubeControllerManager, kubeProxy (control plane binds to 127.0.0.1). **kubeEtcd enabled** via `etcd-expose-metrics: true` (endpoints = server node IPs)
 - **PodMonitor discovery**: `podMonitorSelectorNilUsesHelmValues: false` + `serviceMonitorSelectorNilUsesHelmValues: false`
 
 ### opentelemetry-collector
-- **Chart**: `open-telemetry/opentelemetry-collector` v0.155.0 (contrib "kube" image, appVersion 0.151.0) | namespace: `telemetry`
+- **Chart**: `open-telemetry/opentelemetry-collector` (contrib "kube" image, tag pinned in the HelmRelease) | namespace: `telemetry`
 - **Mode**: `daemonset` — one pod per node (single on the testbed, scales to N on HA cluster)
 - **Presets enabled**: `clusterMetrics`, `hostMetrics`, `kubeletMetrics`, `resourceDetection` — the chart generates correct receiver/ClusterRole/host-mount config for these, including `k8s_leader_elector` for the daemonset k8s_cluster receiver. The chart also auto-adds the `resourcedetection/env` processor to the traces pipeline when the resourceDetection preset is enabled.
 - **Custom receivers layered on top**: `otlp` (grpc :4317, http :4318) for app-side opt-ins; `k8s_cluster.node_conditions_to_report` / `allocatable_types_to_report` extensions; `kubeletstats.node: "${env:K8S_NODE_NAME}"` (required by Validate() when node-utilization metrics are enabled; the preset doesn't set it) and `kubeletstats.metrics` enabling the four node-utilization gauges
 - **Exporters**: `otlp` → `tempo.telemetry.svc.cluster.local:4317`; `debug` (stdout) for metrics/logs
-- **Processors**: `memory_limiter`, `batch` (custom); `resourcedetection/env` (chart preset, auto-added to traces pipeline; detectors: `env`, `k8snode` — `k8snode` is the only registered K8s detector in v0.151.0; the `k8s_api` rename is a future-version change)
+- **Processors**: `memory_limiter`, `batch` (custom); `resourcedetection/env` (chart preset, auto-added to traces pipeline; detectors: `env`, `k8snode`; check detector names against the source at the pinned image tag)
 - **Extensions**: `health_check` (chart default) — no k8s_observer/receiver_creator; we don't do annotation-based discovery
 - **Host mounts**: provided by the `hostMetrics` preset (hostfs → /, propagated HostToContainer)
 
 ### tempo
-- **Chart**: `grafana-community/tempo` v2.2.0 (single-binary / monolithic) | namespace: `telemetry`
-- **Storage**: `local` backend, 5Gi PVC on `local-path`, WAL at `/var/tempo/wal`
+- **Chart**: `grafana-community/tempo` (single-binary / monolithic) | namespace: `telemetry`
+- **Storage**: `local` backend, 2Gi PVC on `longhorn-nvme-local`, WAL at `/var/tempo/wal`
 - **Receivers**: `otlp` (grpc :4317, http :4318) — defaults, no override needed
 - **Retention**: 168h (7 days)
 - **No ingress** — Grafana dials `http://tempo.telemetry.svc.cluster.local:3200` in-cluster
 - **Datasource**: `grafanadatasource-tempo.yaml` in `configs/monitoring/` (sidecar-discovered via `grafana_datasource: "1"` label); uid `tempo`, serviceMap back-linked to `prometheus`
 
 ### loki
-- **Chart**: `grafana-community/loki` v18.7.5 (appVersion 3.7.6) | namespace: `telemetry`
+- **Chart**: `grafana-community/loki` | namespace: `telemetry`
 - **Mode**: `Monolithic` (`SingleBinary` was renamed as of chart 12.0.0; legacy key still accepted but deprecated). 1 replica only.
-- **Storage**: filesystem on `local-path` PVC, 20Gi. `minio.enabled: false` — the built-in MinIO subchart is deprecated/removed 2026-10-31.
+- **Storage**: filesystem on `longhorn-nvme-local` PVC, 5Gi. `minio.enabled: false` — the built-in MinIO subchart is deprecated/removed 2026-10-31.
 - **Schema**: TSDB v13 / `from: 2024-04-01` / `object_store: filesystem` (required by chart v6.x+).
 - **Retention**: 168h (7 days), `compactor.retention_enabled: true`, `working_directory: /data/loki/compactor`. Matches Tempo.
 - **Gateway**: NGINX fronting the single binary on port 80. Cluster-internal entry point: `http://loki-gateway.telemetry.svc.cluster.local:80`. This is the only service Alloy + Grafana should dial.
@@ -80,7 +71,7 @@ Flux Kustomization `infra-configs` has `dependsOn: [infra-controllers]`. This gu
 - **Datasource**: `grafanadatasource-loki.yaml` in `configs/monitoring/` (uid `loki`).
 
 ### alloy
-- **Chart**: `grafana/alloy` v1.11.1 (appVersion v1.18.1) | namespace: `telemetry`
+- **Chart**: `grafana/alloy` | namespace: `telemetry`
 - **Mode**: DaemonSet. One pod per node, scans only pods scheduled on its own node via the kube API.
 - **Log source**: `loki.source.kubernetes` (kube-API, no host mounts, no privileged mode). `loki.source.kubernetes` is `public-preview` stability in the upstream — `stabilityLevel: public-preview` is set explicitly.
 - **Pipeline**: `discovery.kubernetes` → `discovery.relabel` (low-cardinality labels: `cluster`, `namespace`, `pod`, `container`, `job`) → `loki.source.kubernetes` → `loki.process` (adds `cluster=homelab`) → `loki.write` → `http://loki-gateway.telemetry.svc.cluster.local:80`.
@@ -88,7 +79,7 @@ Flux Kustomization `infra-configs` has `dependsOn: [infra-controllers]`. This gu
 - **HelmRepository**: `alloy` (separate from `loki`/`tempo`). URL `https://grafana.github.io/helm-charts`.
 
 ### tailscale-operator
-- **Chart**: `tailscale/tailscale-operator` v1.104.4 (`https://pkgs.tailscale.com/helmcharts`) | namespace: `tailscale` (in `platform/namespaces/tailscale.yaml`). CRDs are installed by the chart (`crds: CreateReplace`).
+- **Chart**: `tailscale/tailscale-operator` (`https://pkgs.tailscale.com/helmcharts`) | namespace: `tailscale` (in `platform/namespaces/tailscale.yaml`). CRDs are installed by the chart (`crds: CreateReplace`).
 - **Credentials**: `controllers/tailscale-operator/operator-oauth.sops.yaml` (`client_id`, `client_secret`). The chart mounts the pre-existing `operator-oauth` secret because `oauth.clientId` is unset. Edit with `SOPS_AGE_KEY_FILE=~/.kube/k3s-homelab-age.agekey EDITOR=<editor> sops <file>`.
 - **Subnet router**: `configs/tailscale/connector.yaml` — `Connector` `homelab-subnet-router`, `replicas: 1`, tag `tag:k8s`, advertises `192.168.1.0/24` and is also an exit node (`exitNode: true`). Lives in `configs/` because it needs the operator's CRDs. Bump `replicas` when the 3-node HA cluster is up. Connector tags cannot be changed after the node is created.
 - **Tailnet prerequisites (not managed in git)**:
@@ -106,7 +97,7 @@ Flux Kustomization `infra-configs` has `dependsOn: [infra-controllers]`. This gu
 - URL: `headlamp.homelab.properties`
 
 ### Pihole (reference — lives in `k3s/applications/pihole/`)
-- PodMonitor enabled via `monitoring.sidecar.enabled: true` (ekofr/pihole-exporter:v1.0.0 on port 9617)
+- PodMonitor enabled via `monitoring.sidecar.enabled: true` (ekofr/pihole-exporter on port 9617)
 - URL: `pihole.homelab.properties`
 ## WHERE TO LOOK
 
@@ -126,7 +117,7 @@ Flux Kustomization `infra-configs` has `dependsOn: [infra-controllers]`. This gu
 - **Do not hand-edit `*.sops.yaml` files** — SOPS-encrypted; edit only with `sops <file>` using the age key at `~/.kube/k3s-homelab-age.agekey`.
 - **Do not add configs/ resources that need CRDs from controllers/** without ensuring `infra-configs` dependsOn remains correct.
 - **Do not duplicate ClusterIssuers** — `letsencrypt-prod` and `letsencrypt-staging` already exist; reference by name in ingress annotations.
-- **Do not add a new controller without a matching entry** in the `infra-controllers` Kustomization's `resources:` list at `k3s/clusters/homelab/infra-controllers.yaml`.
+- **Do not add a new controller without a matching entry** in the `resources:` list of `k3s/infrastructure/controllers/kustomization.yaml`.
 - **Do not place namespaces inside `configs/`** — namespaces belong in `k3s/platform/namespaces/` (see monitoring namespace as the established pattern).
 - **Do not change the Connector's `tags` in place** — they are fixed at creation; delete and recreate the Connector (and remove the old device in the Tailscale console) instead.
 - **Do not enable kubeScheduler/kubeControllerManager/kubeProxy scrapers** — K3s binds these to 127.0.0.1; they will always fail to scrape. kubeEtcd is the exception (needs `etcd-expose-metrics: true`; add each server IP to `kubeEtcd.endpoints` when HA nodes join).
@@ -135,4 +126,4 @@ Flux Kustomization `infra-configs` has `dependsOn: [infra-controllers]`. This gu
 
 - `cloudflare-token.sops.yaml.example` is an unencrypted reference template — safe to read/edit.
 - The age key fingerprint is in `.sops.yaml` at the repo root. The private key is **not** in git; it lives at `~/.kube/k3s-homelab-age.agekey` on the Ansible controller and as `flux-system/sops-age` Secret in the cluster.
-- cert-manager's `HelmRelease` uses `helm.toolkit.fluxcd.io/v2` API (Flux v2.3.0 compatible).
+- cert-manager's `HelmRelease` uses `helm.toolkit.fluxcd.io/v2` API.
