@@ -50,7 +50,7 @@ env:
   # datreeio/CRDs-catalog commit the kubeconform CRD schemas are fetched from.
   # Pinned to a SHA so a new upstream commit cannot change CI results.
   # renovate: datasource=git-refs packageName=https://github.com/datreeio/CRDs-catalog depName=datreeio/CRDs-catalog currentValue=main
-  CRDS_CATALOG_REF: "3b743852b824013b4c6f16fbe7668882adb3e9af"
+  CRDS_CATALOG_REF: "949aa8790a8382b195262b7b0655f7c91989fb62"
 
 jobs:
   flux-validate:
