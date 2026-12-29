@@ -25,7 +25,7 @@ spec:
         runAsGroup: 65532
       containers:
         - name: tdarr-exporter
-          image: homeylab/tdarr-exporter:3.1.0
+          image: homeylab/tdarr-exporter:3.1.1
           imagePullPolicy: IfNotPresent
           ports:
             - name: metrics
