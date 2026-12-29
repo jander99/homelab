@@ -12,7 +12,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.12",
-    "cdk8s-cli": "2.207.96",
+    "cdk8s-cli": "2.207.100",
     "ts-node": "10.9.2",
     "typescript": "7.1.2"
   }
