@@ -1,0 +1,72 @@
+# promtool unit tests for k3s/infrastructure/configs/monitoring/prometheusrule-apps.yaml.
+#
+# Run with tests/run-promtool-tests.sh (it extracts .spec into apps.yaml next to
+# this file in a temp dir).
+#
+# Metric shapes taken from the live qbt-exporter (prometheus-qbittorrent-exporter
+# v1.8.0): qbittorrent_dht_nodes carries only `server`, while qbittorrent_up also
+# carries `version` - hence the `on(server)` match in QbittorrentNoDHTNodes.
+rule_files:
+  - apps.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    name: dht-healthy
+    input_series:
+      - series: 'qbittorrent_dht_nodes{server="127.0.0.1:8080"}'
+        values: '350x45'
+      - series: 'qbittorrent_up{server="127.0.0.1:8080",version="v5.3.2"}'
+        values: '1x45'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: QbittorrentNoDHTNodes
+        exp_alerts: []
+
+  - interval: 1m
+    name: dht-zero-short
+    # 0 for 20 minutes, then recovers: must not alert.
+    input_series:
+      - series: 'qbittorrent_dht_nodes{server="127.0.0.1:8080"}'
+        values: '0x20 350x25'
+      - series: 'qbittorrent_up{server="127.0.0.1:8080",version="v5.3.2"}'
+        values: '1x45'
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: QbittorrentNoDHTNodes
+        exp_alerts: []
+
+  - interval: 1m
+    name: dht-zero-30m
+    # 0 for 30+ minutes while qBittorrent is reachable: must fire at 30m.
+    input_series:
+      - series: 'qbittorrent_dht_nodes{server="127.0.0.1:8080"}'
+        values: '0x45'
+      - series: 'qbittorrent_up{server="127.0.0.1:8080",version="v5.3.2"}'
+        values: '1x45'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: QbittorrentNoDHTNodes
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: QbittorrentNoDHTNodes
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              server: "127.0.0.1:8080"
+            exp_annotations:
+              summary: "qBittorrent has 0 DHT nodes"
+              description: "qbittorrent_dht_nodes has been 0 for 30 minutes while qBittorrent is reachable. Check dht-watchdog logs and the pinned gluetun servers (issue #621)."
+
+  - interval: 1m
+    name: dht-zero-but-qbittorrent-unreachable
+    # qbittorrent_up == 0 means the exporter cannot reach qBittorrent; AppDown
+    # covers that, so this alert must stay silent.
+    input_series:
+      - series: 'qbittorrent_dht_nodes{server="127.0.0.1:8080"}'
+        values: '0x45'
+      - series: 'qbittorrent_up{server="127.0.0.1:8080",version="v5.3.2"}'
+        values: '0x45'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: QbittorrentNoDHTNodes
+        exp_alerts: []

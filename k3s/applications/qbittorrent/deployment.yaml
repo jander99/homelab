@@ -99,10 +99,16 @@ spec:
             - name: SERVER_CATEGORIES
               value: "P2P"
             # Pinned: a random P2P-tagged WireGuard server is not guaranteed to pass
-            # BitTorrent (#480). us12594 verified 2026-12-19: DHT ping replies, 147 nodes.
-            # If DHT drops to 0, re-test servers and update this value.
+            # BitTorrent (#480). Multiple entries so one hostname disappearing from
+            # gluetun's servers data (UPDATER_PERIOD=24h) does not take the tunnel
+            # down (#621); gluetun picks randomly among the matches.
+            # Verified 2026-12-30 with scripts/gluetun/verify-server.sh (3 VPN cycles
+            # per server, DHT ping replies + Usenet TLS + 50 MB download): us12594
+            # (Minneapolis), us5341 (New York), us11516 (Chicago), us5848
+            # (Los Angeles), us12938 (Seattle), us9143 (Dallas).
+            # Refresh procedure: docs/runbooks/refresh-gluetun-servers.md
             - name: SERVER_HOSTNAMES
-              value: "us12594.nordvpn.com"
+              value: "us12594.nordvpn.com,us5341.nordvpn.com,us11516.nordvpn.com,us5848.nordvpn.com,us12938.nordvpn.com,us9143.nordvpn.com"
             - name: HEALTH_SERVER_ADDRESS
               value: "0.0.0.0:9999"
             - name: HTTP_CONTROL_SERVER_ADDRESS

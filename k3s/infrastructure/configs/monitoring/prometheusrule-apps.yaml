@@ -59,6 +59,22 @@ spec:
             summary: "VPN disconnected for {{ $labels.namespace }}"
             description: "Gluetun VPN in {{ $labels.namespace }} has been disconnected for 2 minutes. Traffic may be leaking."
 
+        - alert: QbittorrentNoDHTNodes
+          # dht-watchdog (qbittorrent deployment) restarts qBittorrent when
+          # dht_nodes is 0 for 5 checks (60s each) while the VPN is running, with
+          # a 10m cooldown. 30m of zeros means the watchdog could not recover it:
+          # suspect the pinned gluetun server(s) or an exit that blocks
+          # BitTorrent (#621, #480). Guarded on qbittorrent_up so an unreachable
+          # qBittorrent (covered by AppDown) does not fire this too; the extra
+          # version label on qbittorrent_up is why the match is on(server).
+          expr: (qbittorrent_dht_nodes == 0) and on(server) (qbittorrent_up == 1)
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "qBittorrent has 0 DHT nodes"
+            description: "qbittorrent_dht_nodes has been 0 for 30 minutes while qBittorrent is reachable. Check dht-watchdog logs and the pinned gluetun servers (issue #621)."
+
     - name: cronjob.rules
       rules:
         - alert: RecyclarrJobFailed
