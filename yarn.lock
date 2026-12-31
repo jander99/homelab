@@ -721,13 +721,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cdk8s-cli@npm:2.207.100":
-  version: 2.207.100
-  resolution: "cdk8s-cli@npm:2.207.100"
+"cdk8s-cli@npm:2.207.101":
+  version: 2.207.101
+  resolution: "cdk8s-cli@npm:2.207.101"
   dependencies:
     "@types/node": "npm:^16"
     ajv: "npm:^8.20.0"
-    cdk8s: "npm:^2.70.140"
+    cdk8s: "npm:^2.70.141"
     cdk8s-plus-33: "npm:^2.5.63"
     codemaker: "npm:^1.145.0"
     colors: "npm:1.4.0"
@@ -744,7 +744,7 @@ __metadata:
     yargs: "npm:^15"
   bin:
     cdk8s: bin/cdk8s
-  checksum: 10c0/5e8313285543bc2db88ae50b7c1653181ddc3f96c2652ce2921b9a5f0b060a5676697efe24f3a8941646aa031b0a995457811a3e01c1af9cda1f7dfd961b3796
+  checksum: 10c0/7b42da395176e08e414895eb193c312438622ba9704d1a5eeada1af96ae0b46ac04cd37856d17ad44c44b8225825ff10c8968276fb067c9568e726e241b90897
   languageName: node
   linkType: hard
 
@@ -773,16 +773,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cdk8s@npm:^2.70.140":
-  version: 2.70.147
-  resolution: "cdk8s@npm:2.70.147"
+"cdk8s@npm:^2.70.141":
+  version: 2.70.148
+  resolution: "cdk8s@npm:2.70.148"
   dependencies:
     fast-json-patch: "npm:^3.2.1"
     follow-redirects: "npm:^1.16.3"
     yaml: "npm:2.9.1"
   peerDependencies:
     constructs: ^10
-  checksum: 10c0/4c9358d3cef42438290be51351cb9a3e75c3dc9e22cd3549ebf30cb93aec45257f48e6b0eadf95187d4effe8dbfad3f03a0898912f03a8c842554092dcefc0ca
+  checksum: 10c0/33d2294ec9d981de4ac0029748217d780252696d67b09db820ac99d271fb92631aeeabbbd4a772107b39d56db37213eef4a87df5bcde343edb7794cd6c665517
   languageName: node
   linkType: hard
 
@@ -792,7 +792,7 @@ __metadata:
   dependencies:
     "@types/node": "npm:26.6.12"
     cdk8s: "npm:2.70.59"
-    cdk8s-cli: "npm:2.207.100"
+    cdk8s-cli: "npm:2.207.101"
     constructs: "npm:10.8.1"
     ts-node: "npm:10.9.2"
     typescript: "npm:7.1.2"
