@@ -13,4 +13,3 @@ resources:
   - snapshot-storage
   - system-upgrade-controller
   - tailscale
-  - gateway-api-crd
