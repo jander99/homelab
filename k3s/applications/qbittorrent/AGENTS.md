@@ -14,6 +14,21 @@ qbittorrent namespace
 └── gluetun-exporter (ghcr.io/crstian19/gluetun-exporter)
 ```
 
+## VPN server pinning
+
+`gluetun` is pinned to a verified list of US WireGuard P2P servers via
+`SERVER_HOSTNAMES` (multi-server since #621; the single pin was #622; the random
+P2P server BitTorrent failure was #480). Gluetun picks randomly among the
+matching hostnames, so one hostname disappearing from its servers data
+(`UPDATER_PERIOD=24h`) does not take the tunnel down.
+
+- Verify a candidate server:
+  `KUBECONFIG=~/.kube/k3s-testbed.yaml ./scripts/gluetun/verify-server.sh <hostname> --profile both --cycles 3`
+- Alert: `QbittorrentNoDHTNodes` (`qbittorrent_dht_nodes == 0` for 30m while
+  `qbittorrent_up == 1`) in
+  `k3s/infrastructure/configs/monitoring/prometheusrule-apps.yaml`.
+- Refresh procedure: `docs/runbooks/refresh-gluetun-servers.md`.
+
 ## Storage / Directory Layout
 
 | Mount | PVC | NAS path | Purpose |

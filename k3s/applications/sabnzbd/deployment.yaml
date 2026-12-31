@@ -131,6 +131,17 @@ spec:
               value: "10.5.0.2/32"
             - name: SERVER_COUNTRIES
               value: "United States"
+            # Pinned to verified US WireGuard servers so one hostname disappearing
+            # from gluetun's servers data (UPDATER_PERIOD=24h) does not take the
+            # tunnel down (#621); gluetun picks randomly among the matches.
+            # Verified 2026-12-30 with scripts/gluetun/verify-server.sh (3 VPN cycles
+            # per server, TLS to news-us.usenetserver.com:563 + 50 MB download,
+            # DHT ping also passed): us12594 (Minneapolis), us5341 (New York),
+            # us11516 (Chicago), us5848 (Los Angeles), us12938 (Seattle),
+            # us9143 (Dallas).
+            # Refresh procedure: docs/runbooks/refresh-gluetun-servers.md
+            - name: SERVER_HOSTNAMES
+              value: "us12594.nordvpn.com,us5341.nordvpn.com,us11516.nordvpn.com,us5848.nordvpn.com,us12938.nordvpn.com,us9143.nordvpn.com"
             - name: HEALTH_SERVER_ADDRESS
               value: "0.0.0.0:9999"
             - name: HTTP_CONTROL_SERVER_ADDRESS
