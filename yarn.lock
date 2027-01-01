@@ -721,13 +721,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cdk8s-cli@npm:2.207.101":
-  version: 2.207.101
-  resolution: "cdk8s-cli@npm:2.207.101"
+"cdk8s-cli@npm:2.207.104":
+  version: 2.207.104
+  resolution: "cdk8s-cli@npm:2.207.104"
   dependencies:
     "@types/node": "npm:^16"
     ajv: "npm:^8.20.0"
-    cdk8s: "npm:^2.70.141"
+    cdk8s: "npm:^2.70.144"
     cdk8s-plus-33: "npm:^2.5.63"
     codemaker: "npm:^1.145.0"
     colors: "npm:1.4.0"
@@ -736,7 +736,7 @@ __metadata:
     jsii-pacmak: "npm:^1.145.0"
     jsii-rosetta: "npm:^5.9.81"
     jsii-srcmak: "npm:0.1.1319"
-    json2jsii: "npm:0.5.19"
+    json2jsii: "npm:0.5.21"
     semver: "npm:^7.8.6"
     sscaff: "npm:^1.2.274"
     table: "npm:^6.10.4"
@@ -744,7 +744,7 @@ __metadata:
     yargs: "npm:^15"
   bin:
     cdk8s: bin/cdk8s
-  checksum: 10c0/7b42da395176e08e414895eb193c312438622ba9704d1a5eeada1af96ae0b46ac04cd37856d17ad44c44b8225825ff10c8968276fb067c9568e726e241b90897
+  checksum: 10c0/aba3afedd33802e3b93111cf9f68a2151ff5370a5c19e98853d90d7385e98b801b7304bb7097fce614bac3384a789fcd353fe05221dc520da8bcc53edb80802a
   languageName: node
   linkType: hard
 
@@ -773,16 +773,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cdk8s@npm:^2.70.141":
-  version: 2.70.148
-  resolution: "cdk8s@npm:2.70.148"
+"cdk8s@npm:^2.70.144":
+  version: 2.70.149
+  resolution: "cdk8s@npm:2.70.149"
   dependencies:
     fast-json-patch: "npm:^3.2.1"
     follow-redirects: "npm:^1.16.3"
     yaml: "npm:2.9.1"
   peerDependencies:
     constructs: ^10
-  checksum: 10c0/33d2294ec9d981de4ac0029748217d780252696d67b09db820ac99d271fb92631aeeabbbd4a772107b39d56db37213eef4a87df5bcde343edb7794cd6c665517
+  checksum: 10c0/017ae8111bd60d6a2bfedbb72b6d76333ee09648b6599eb5ee3834d9d34ca26e28722f7bbbb2bc103c490959833c95d96879230496bc2ad86099cdd5bc90bd4d
   languageName: node
   linkType: hard
 
@@ -792,7 +792,7 @@ __metadata:
   dependencies:
     "@types/node": "npm:26.6.12"
     cdk8s: "npm:2.70.59"
-    cdk8s-cli: "npm:2.207.101"
+    cdk8s-cli: "npm:2.207.104"
     constructs: "npm:10.8.1"
     ts-node: "npm:10.9.2"
     typescript: "npm:7.1.2"
@@ -1750,14 +1750,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"json2jsii@npm:0.5.19":
-  version: 0.5.19
-  resolution: "json2jsii@npm:0.5.19"
+"json2jsii@npm:0.5.21":
+  version: 0.5.21
+  resolution: "json2jsii@npm:0.5.21"
   dependencies:
     camelcase: "npm:^6.3.0"
     json-schema: "npm:^0.4.0"
     snake-case: "npm:^3.0.4"
-  checksum: 10c0/246a3529ff99e6a6fb4be09251b2614355f401664f3c49cdd9335360beed4bb63fbff83ad8df228b4adf8403d04eb70916ad94e5195d6111989dbe3ce6d0e349
+  checksum: 10c0/8fdb562f70af422b430288e2d1a4020d7be3aae096588c29fc6122a84868803a4da31720e17740c0341546ec4abf2461753bc7824d431a099939033293973967
   languageName: node
   linkType: hard
 
